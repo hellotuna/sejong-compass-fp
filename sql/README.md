@@ -12,7 +12,7 @@
 ## 적용 순서
 | 순서 | 파일 | 내용 | 적용일 |
 |---|---|---|---|
-| 1 | `fp_0001_init.sql` | `fp_schema_migrations` 생성 | (적용 후 기입) |
+| 1 | `fp_0001_init.sql` | `fp_schema_migrations` 생성 | 2026-12-09 |
 
 ## 적용 방법
 1. Supabase 대시보드 → SQL Editor → New query
