@@ -9,6 +9,7 @@ import json
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel, Field, model_validator
@@ -77,6 +78,24 @@ class SecondMajorRule(BaseModel):
     sources: list[SourceRef] = Field(min_length=1)
 
 
+class RecognitionKind(StrEnum):
+    MAJOR_DEPT = "전공 인정 학과"  # 다른 학과 과목도 전공학점 (예: p32 노.)
+    COLLEGE_OTHER_DEPT = "단과대학 내 타 학과 전공 → 전공선택"  # p9 자), p31 마.
+    DESIGNATED_OTHER_DEPT = "학과 지정 타 학과 과목 → 전공선택"  # p9 마., p10~13 목록
+    SAME_TRACK_LIMIT = "동일계열 타 학과 과목 → 전공선택(학점 한도)"  # p9 마.3)바)
+
+
+class Recognition(BaseModel):
+    """앞으로 들을 과목이 어느 이수구분으로 인정되는지 (추천 M4용). 기이수 과목은 성적표 이수구분을 그대로 쓴다."""
+
+    kind: RecognitionKind
+    college: str | None = None
+    dept_codes: list[str] = Field(default_factory=list)
+    max_credits: Decimal | None = None
+    note: str = ""
+    sources: list[SourceRef] = Field(min_length=1)
+
+
 class GraduationRule(BaseModel):
     id: str = Field(pattern=r"^[A-Z]+-\d{4}$")  # 'AIDS-2026'
     dept_code: str  # 이 규칙을 쓰는 주전공 학과 코드 (수강편람 학과명 기준, 입학년도에 고정)
@@ -90,6 +109,7 @@ class GraduationRule(BaseModel):
     major_dept_codes: list[str] = Field(min_length=1)  # 전공으로 인정되는 개설학과 코드
     buckets: list[Bucket] = Field(min_length=1)
     second_majors: list[SecondMajorRule] = Field(default_factory=list)
+    recognitions: list[Recognition] = Field(default_factory=list)
     certifications: list[Certification] = Field(default_factory=lambda: list(Certification))
     certifications_required: int = Field(default=2, ge=0)
     notes: list[str] = Field(default_factory=list)
@@ -126,6 +146,8 @@ class GraduationRule(BaseModel):
                 refs += c.sources
         for sm in self.second_majors:
             refs += sm.sources
+        for rc in self.recognitions:
+            refs += rc.sources
         return sorted({r.page for r in refs if r.page is not None})
 
 

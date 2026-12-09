@@ -199,6 +199,23 @@ class Repo:
             found |= {row["course_code"] for row in data}
         return found
 
+    def list_courses(
+        self,
+        codes: Iterable[str],
+        columns: tuple[str, ...] = ("course_code", "name", "credits"),
+        chunk: int = 200,
+    ) -> list[dict[str, Any]]:
+        wanted = sorted(set(codes))
+        rows: list[dict[str, Any]] = []
+        for i in range(0, len(wanted), chunk):
+            rows += (
+                self._select("courses", columns)
+                .in_("course_code", wanted[i : i + chunk])
+                .execute()
+                .data
+            )
+        return rows
+
     # --- fp_graduation_rules ---
     def list_rule_scope(self) -> list[dict[str, Any]]:
         """지원 범위 계산용 (rule 본문 없이)."""

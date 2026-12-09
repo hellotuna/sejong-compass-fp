@@ -18,6 +18,8 @@ from core.models import CompletionType as CT
         ("교양필수", CT.COMMON_LIBERAL_REQUIRED),
         ("균필", CT.BALANCED_LIBERAL_REQUIRED),
         ("기필", CT.BASIC_LIBERAL_REQUIRED),
+        ("학문기초교양", CT.BASIC_LIBERAL_REQUIRED),
+        ("전공기초교양", CT.BASIC_LIBERAL_REQUIRED),
         ("교선", CT.LIBERAL_ELECTIVE),
         ("교양선택(1영역)", CT.LIBERAL_ELECTIVE),
         ("교양선택 (2영역)", CT.LIBERAL_ELECTIVE),
