@@ -1,0 +1,642 @@
+{
+  "id": "DS-2021",
+  "dept_code": "3225",
+  "dept_name": "데이터사이언스학과",
+  "college": "소프트웨어융합대학",
+  "track": "소프트웨어융합",
+  "admission_from": 2021,
+  "admission_to": 2021,
+  "program_years": 4,
+  "total_credits": "130",
+  "major_dept_codes": [
+    "3225",
+    "3516"
+  ],
+  "buckets": [
+    {
+      "key": "COMMON_LIBERAL_REQUIRED",
+      "label": "교양 공통필수(교양필수)",
+      "min_credits": "14",
+      "completion_types": [
+        "공통교양필수"
+      ],
+      "required_courses": [
+        {
+          "name": "English Listening Practice 1",
+          "credits": "2",
+          "when": "1-2",
+          "alt_names": [
+            "English Writing 1",
+            "English Composition 3",
+            "English for Professional Purposes 1"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 29,
+              "note": "English Composition 3 → English Writing 1 → English Listening Practice 1"
+            }
+          ]
+        },
+        {
+          "name": "English Reading Practice 1",
+          "credits": "2",
+          "when": "2-2",
+          "alt_names": [
+            "English Writing 2",
+            "English Composition 4"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 29,
+              "note": "English Composition 4 → English Writing 2 → English Reading Practice 1"
+            }
+          ]
+        },
+        {
+          "name": "비판적사고와창의적글쓰기",
+          "credits": "3",
+          "when": "1-1",
+          "alt_names": [
+            "문제해결을위한글쓰기와발표",
+            "쓰기와말하기"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 29,
+              "note": "문제해결을위한글쓰기와발표 → 비판적사고와창의적글쓰기(2026)"
+            },
+            {
+              "page": 20,
+              "note": "5.나 대체(동일)과목"
+            }
+          ]
+        },
+        {
+          "name": "서양철학:쟁점과토론",
+          "credits": "3",
+          "when": "1-2",
+          "alt_names": [
+            "사회와가치"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 29,
+              "note": "사회와가치 → 서양철학:쟁점과토론"
+            }
+          ]
+        },
+        {
+          "name": "세종인을위한진로설계",
+          "credits": "1",
+          "when": "1-1",
+          "alt_names": [
+            "신입생세미나A",
+            "신입생세미나"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 29,
+              "note": "편람 표기 '신입생세미나' → 세종인을위한진로설계(동일과목)"
+            }
+          ]
+        },
+        {
+          "name": "세종인을위한전공탐색",
+          "credits": "1",
+          "when": "1-2",
+          "alt_names": [
+            "신입생세미나B",
+            "대학생활과진로탐색",
+            "대학생활과진로설계",
+            "신입생세미나1"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 29,
+              "note": "편람 표기 '대학생활과진로탐색' → 세종인을위한전공탐색(동일과목)"
+            }
+          ]
+        },
+        {
+          "name": "창업과기업가정신",
+          "credits": "1",
+          "when": "1~4학년",
+          "alt_names": [
+            "창업과기업가정신1"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 29,
+              "note": "창업과기업가정신1 → 창업과기업가정신(2026)"
+            }
+          ]
+        },
+        {
+          "name": "취창업과진로역량개발",
+          "credits": "1",
+          "when": "3~4학년",
+          "alt_names": [
+            "취창업과진로설계",
+            "취업역량개발론"
+          ],
+          "sources": [
+            {
+              "page": 56,
+              "note": "소프트웨어융합 열"
+            },
+            {
+              "page": 20,
+              "note": "7.라 (구)취업역량개발론 → 취창업과진로설계 → 취창업과진로역량개발(대체·동일과목)"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "page": 56,
+          "note": "교양필수 8과목 14학점"
+        },
+        {
+          "page": 60,
+          "note": "교양필수 14"
+        },
+        {
+          "page": 4,
+          "note": "5. 이수구분 소급 적용: 교양필수 → 공통교양필수"
+        }
+      ]
+    },
+    {
+      "key": "LIBERAL_DESIGNATED",
+      "label": "교양선택 지정과목(교양선택(1영역))",
+      "min_credits": "0",
+      "completion_types": [
+        "교양선택"
+      ],
+      "required_courses": [
+        {
+          "name": "세계사:인간과문명",
+          "credits": "3",
+          "when": "2학년",
+          "sources": [
+            {
+              "page": 57,
+              "note": "학교 지정(소프트웨어융합대학)"
+            }
+          ]
+        },
+        {
+          "name": "고급프로그래밍활용",
+          "credits": "3",
+          "when": "1-1",
+          "alt_names": [
+            "고급프로그래밍입문-P",
+            "고급프로그래밍이해-P"
+          ],
+          "sources": [
+            {
+              "page": 57,
+              "note": "학교 지정 고급프로그래밍입문-P — 데이터사이언스 1-1"
+            },
+            {
+              "page": 29,
+              "note": "고급프로그래밍입문-P → 고급프로그래밍활용(동일과목)"
+            },
+            {
+              "page": 20,
+              "note": "8.다 대체(동일)과목"
+            }
+          ]
+        },
+        {
+          "name": "Technical Writing 기초",
+          "credits": "2",
+          "when": "3-1",
+          "sources": [
+            {
+              "page": 57,
+              "note": "학과 지정 — 데이터사이언스 3-1"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "page": 57,
+          "note": "교양선택(1영역) 지정과목: 학교 지정(소프트웨어융합대학) + 학과 지정(데이터사이언스)"
+        },
+        {
+          "page": 60,
+          "note": "교양선택(1영역) 21 — 필수 이수학점은 폐지"
+        },
+        {
+          "page": 4,
+          "note": "2. 2021학년도 이전 입학자 3개 영역 조건 해제(2023-2), 3. 교양선택 1영역 필수이수학점 폐지(2025-2), 5. 교양선택(1영역) → 교양선택 소급"
+        },
+        {
+          "url": "https://www.sejong.ac.kr/kor/intro/notice3.do?mode=view&articleNo=860738",
+          "retrieved": "2026-12-10",
+          "note": "학사지원과 2025-12-10: 1영역 필수 이수학점 폐지, 단 입학년도·단과대별 지정과목은 반드시 이수"
+        },
+        {
+          "page": 57,
+          "note": "데이터사이언스"
+        }
+      ]
+    },
+    {
+      "key": "BASIC_LIBERAL_REQUIRED",
+      "label": "학문기초교양(학문기초교양)",
+      "min_credits": "12",
+      "completion_types": [
+        "학문기초교양필수",
+        "전공기초"
+      ],
+      "required_courses": [
+        {
+          "name": "미적분학1",
+          "credits": "3",
+          "when": "1-1",
+          "alt_names": [
+            "일변수미적분학"
+          ],
+          "sources": [
+            {
+              "page": 59,
+              "note": "데이터사이언스 열"
+            },
+            {
+              "page": 29,
+              "note": "일변수미적분학 → 미적분학1(동일과목)"
+            }
+          ]
+        },
+        {
+          "name": "공업수학1",
+          "course_code": "000304",
+          "credits": "3",
+          "when": "1-2",
+          "sources": [
+            {
+              "page": 59,
+              "note": "데이터사이언스 열"
+            }
+          ]
+        },
+        {
+          "name": "일반물리학1",
+          "credits": "3",
+          "when": "1-1",
+          "alt_names": [
+            "일반물리학및실험1"
+          ],
+          "sources": [
+            {
+              "page": 59,
+              "note": "데이터사이언스 열"
+            },
+            {
+              "page": 29,
+              "note": "일반물리학및실험1 → 일반물리학1(동일과목)"
+            }
+          ]
+        },
+        {
+          "name": "통계학개론",
+          "credits": "3",
+          "when": "1-2",
+          "sources": [
+            {
+              "page": 59,
+              "note": "데이터사이언스 열"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "page": 59,
+          "note": "5. 학문기초교양 — 데이터사이언스 학점 합계 12"
+        },
+        {
+          "page": 60,
+          "note": "학문기초교양 12"
+        },
+        {
+          "page": 4,
+          "note": "5. 학문기초교양 → 학문기초교양필수 소급, 1.다 공업수학1·일반물리학1은 2024학년도부터 전공기초"
+        }
+      ]
+    },
+    {
+      "key": "MAJOR_REQUIRED",
+      "label": "전공필수",
+      "min_credits": "36",
+      "completion_types": [
+        "전공필수"
+      ],
+      "course_policy": "reference",
+      "sources": [
+        {
+          "page": 60,
+          "note": "전공필수 36"
+        },
+        {
+          "page": 30,
+          "note": "7.가 전공필수 과목은 반드시 이수, 7.나 변경 전·후 교과과정 전공필수 인정"
+        },
+        {
+          "url": "http://home.sejong.ac.kr/~dsdpt/6.html",
+          "retrieved": "2026-12-10",
+          "note": "옛 학과 홈페이지: 전공필수 36학점"
+        }
+      ]
+    },
+    {
+      "key": "MAJOR_ELECTIVE",
+      "label": "전공선택",
+      "min_credits": "36",
+      "completion_types": [
+        "전공선택"
+      ],
+      "sources": [
+        {
+          "page": 60,
+          "note": "전공선택 36, 전공학점계 72"
+        },
+        {
+          "url": "http://home.sejong.ac.kr/~dsdpt/6.html",
+          "retrieved": "2026-12-10",
+          "note": "옛 학과 홈페이지: 전공선택 36학점 이상"
+        }
+      ]
+    }
+  ],
+  "second_majors": [
+    {
+      "kind": "복수전공",
+      "primary_min_credits": {
+        "MAJOR_REQUIRED": "15",
+        "MAJOR_ELECTIVE": "24"
+      },
+      "second_min_credits": {
+        "MAJOR_REQUIRED": "15",
+        "MAJOR_ELECTIVE": "24",
+        "TOTAL": "39"
+      },
+      "notes": [
+        "주전공·복수전공 각각 전필 15, 전선 24, 합계 39",
+        "학과별 필수이수 지정과목 표에 이 학과는 없음(홈페이지)"
+      ],
+      "sources": [
+        {
+          "page": 56,
+          "note": "복수전공(연계·융합전공 포함) 전필 15·전선 24·합계 39, 주전공·복수전공 각각"
+        },
+        {
+          "page": 99,
+          "note": "2014학년도 이후 입학자 일반 학과"
+        },
+        {
+          "url": "https://www.sejong.ac.kr/kor/academics/double-minor-second-major.do",
+          "retrieved": "2026-12-10",
+          "note": "복수전공 이수학점: 주전공·복수전공 각각 전필 15·전선 24·합계 39 (최종수정일 2026-08-27)"
+        }
+      ]
+    },
+    {
+      "kind": "연계전공",
+      "primary_min_credits": {
+        "MAJOR_REQUIRED": "15",
+        "MAJOR_ELECTIVE": "24"
+      },
+      "second_min_credits": {
+        "MAJOR_REQUIRED": "15",
+        "MAJOR_ELECTIVE": "24",
+        "TOTAL": "39"
+      },
+      "notes": [
+        "복수전공과 같음 (연계·융합전공 포함)"
+      ],
+      "sources": [
+        {
+          "page": 56,
+          "note": "복수전공(연계·융합전공 포함) 전필 15·전선 24·합계 39, 주전공·복수전공 각각"
+        },
+        {
+          "page": 99,
+          "note": "2014학년도 이후 입학자 일반 학과"
+        },
+        {
+          "url": "https://www.sejong.ac.kr/kor/academics/double-minor-second-major.do",
+          "retrieved": "2026-12-10",
+          "note": "복수전공 이수학점: 주전공·복수전공 각각 전필 15·전선 24·합계 39 (최종수정일 2026-08-27)"
+        }
+      ]
+    },
+    {
+      "kind": "융합전공",
+      "primary_min_credits": {
+        "MAJOR_REQUIRED": "15",
+        "MAJOR_ELECTIVE": "24"
+      },
+      "second_min_credits": {
+        "MAJOR_REQUIRED": "15",
+        "MAJOR_ELECTIVE": "24",
+        "TOTAL": "39"
+      },
+      "notes": [
+        "복수전공과 같음 (연계·융합전공 포함)"
+      ],
+      "sources": [
+        {
+          "page": 56,
+          "note": "복수전공(연계·융합전공 포함) 전필 15·전선 24·합계 39, 주전공·복수전공 각각"
+        },
+        {
+          "page": 99,
+          "note": "2014학년도 이후 입학자 일반 학과"
+        },
+        {
+          "url": "https://www.sejong.ac.kr/kor/academics/double-minor-second-major.do",
+          "retrieved": "2026-12-10",
+          "note": "복수전공 이수학점: 주전공·복수전공 각각 전필 15·전선 24·합계 39 (최종수정일 2026-08-27)"
+        }
+      ]
+    },
+    {
+      "kind": "부전공",
+      "primary_min_credits": {},
+      "second_min_credits": {
+        "TOTAL": "21"
+      },
+      "notes": [
+        "부·연계부전공 21학점 이상. 주전공 요건은 단일전공과 같음(편람에 변경 규정 없음)"
+      ],
+      "sources": [
+        {
+          "page": 101,
+          "note": "차. 부·연계부전공 이수학점"
+        },
+        {
+          "url": "https://www.sejong.ac.kr/kor/academics/double-minor-second-major.do",
+          "retrieved": "2026-12-10",
+          "note": "부전공 이수학점: 모든 전공 21학점 이상"
+        }
+      ]
+    }
+  ],
+  "recognitions": [
+    {
+      "kind": "전공 인정 학과",
+      "dept_codes": [
+        "3516"
+      ],
+      "note": "데이터사이언스학과 전공자는 인공지능데이터사이언스학과 과목도 전공학점으로 인정",
+      "sources": [
+        {
+          "page": 32,
+          "note": "Ⅲ.노."
+        }
+      ]
+    },
+    {
+      "kind": "단과대학 내 타 학과 전공 → 전공선택",
+      "college": "인공지능융합대학",
+      "note": "인공지능융합대학(전자정보공학대학·소프트웨어융합대학 포함) 소속 학과 학생은 소속 단과대학 타 학과에서 개설한 전공과목(필수·선택)을 모두 전공선택으로 인정",
+      "sources": [
+        {
+          "page": 9,
+          "note": "마.3)자)"
+        },
+        {
+          "page": 31,
+          "note": "8.마."
+        }
+      ]
+    }
+  ],
+  "certifications": [
+    "영어졸업인증",
+    "고전독서졸업인증"
+  ],
+  "certifications_required": 2,
+  "certifications_exempt_admission": [
+    "편입학"
+  ],
+  "notes": [
+    "기이수 과목의 이수구분은 성적표 표기를 따른다(타 학과 인정 시 이수구분이 전공선택으로 변경됨 p9 마.2)다), 변경 전 성적은 종전 이수구분 p28 4.)",
+    "지정과목은 이수구분이 바뀌어도 과목명·동일과목명으로 이수 여부를 본다(p30 6.다, p28 5.가)",
+    "학과는 2024학년도에 인공지능데이터사이언스학과로 통합 — 단과대학은 현재 인공지능융합대학(소프트웨어융합대학 포함, p9·p31)",
+    "교양선택(1영역) 21학점(5개 영역 중 3개 영역) 요건은 폐지 — 3개 영역 조건 해제(2023-2), 필수 이수학점 폐지(2025-2). 지정과목은 계속 필수(p4, 학사지원과 공지 2025-12-10)",
+    "교양 이수구분은 2022학년도 체계로 소급 적용(p4 5.)"
+  ],
+  "user_checks": [
+    {
+      "key": "MAJOR_REQUIRED_COURSES",
+      "bucket": "MAJOR_REQUIRED",
+      "message": "2021학년도 데이터사이언스학과 입학자의 전공필수 과목 목록은 수강편람과 학교 홈페이지에서 찾지 못했습니다(학과가 2024학년도에 인공지능데이터사이언스학과로 통합되어 홈페이지에는 2025·2026학년도 교과과정만 있습니다). 전공필수 충족 여부는 성적표의 전공필수 학점(36학점)으로만 판단합니다. 남은 전공필수 과목은 학사정보시스템 교과과정 조회나 학과 사무실에서 확인하세요.",
+      "sources": [
+        {
+          "page": 60,
+          "note": "전공필수 36 — 과목 목록 없음"
+        },
+        {
+          "url": "https://www.sejong.ac.kr/kor/college/data-science.do",
+          "retrieved": "2026-12-10",
+          "note": "교과과정 탭은 2026학년도만 표시, 다른 학년도는 학사행정정보시스템에서 확인하라고 안내"
+        },
+        {
+          "url": "https://www.sejong.ac.kr/curriculum/getCurriculumListKor.do?menuCd=3257&siteId=kor&years=2021&deptNo=3516",
+          "retrieved": "2026-12-10",
+          "note": "2021학년도 조회 결과 없음(2025·2026학년도만 있음)"
+        },
+        {
+          "url": "http://home.sejong.ac.kr/~dsdpt/6.html",
+          "retrieved": "2026-12-10",
+          "note": "옛 학과 홈페이지: 주전공 72학점(전공필수 36, 전공선택 36 이상). 이수체계도 이미지는 열리지 않음"
+        }
+      ]
+    },
+    {
+      "key": "ABEEK",
+      "message": "공학교육인증(데이터사이언스심화 프로그램) 요건은 계산하지 않습니다. 수강편람은 2016학년도 이후 입학생이 예외 사유(복수·부전공, 편입 등)가 없으면 인증을 이수해야 졸업할 수 있다고 적고 있고, 공학교육센터 홈페이지는 데이터사이언스학과 2023학번까지만 인증이 가능하며 프로그램이 2028년 2월 종료 예정이라고 안내합니다. 이수 대상 여부와 요건은 공학교육센터에서 확인하세요.",
+      "sources": [
+        {
+          "page": 112,
+          "note": "14. 공학교육인증 프로그램 — 인공지능융합대학 ⑤ 데이터사이언스심화, 5. 2016학년도 입학생부터 이수 필수"
+        },
+        {
+          "url": "http://abeek.sejong.ac.kr/abeek/program1602_10.html",
+          "retrieved": "2026-12-10",
+          "note": "2026년도 공학인증요건: 2023학번까지만 공학인증 가능, 2028년 2월 프로그램 종료 예정"
+        }
+      ]
+    },
+    {
+      "key": "DESIGNATED_SUCCESSOR",
+      "bucket": "LIBERAL_DESIGNATED",
+      "message": "교양 지정과목 중 '세계사:인간과문명'과 'Technical Writing 기초'는 수강편람에 바뀐 과목명(동일·대체과목)이 없습니다. 아직 이수하지 않았는데 개설되지 않으면 대체 과목을 학사지원과에 확인하세요.",
+      "sources": [
+        {
+          "page": 28,
+          "note": "교양필수 과목 이수구분 변경 표"
+        },
+        {
+          "page": 29,
+          "note": "대체·동일과목 표 — 두 과목 없음"
+        }
+      ]
+    }
+  ],
+  "handbook_id": "HANDBOOK-2026-1",
+  "rule_version": "2026-12-10.1",
+  "verified_by": "Claude 2026-12-10 (사용자 위임 검수)",
+  "sources": [
+    {
+      "page": 56,
+      "note": "2021학년도 입학자 졸업 기준: 졸업이수학점 130, 졸업인증 영어·고전독서"
+    },
+    {
+      "page": 60,
+      "note": "단일전공 학과별 전공 이수학점(교양필수, 교양선택(1영역)(지정과목), 학문기초교양, 전공학점계(A+B), 전공필수(A), 전공선택(B), 졸업학점): 데이터사이언스학과 14 21 12 72 36 36 130"
+    },
+    {
+      "page": 15,
+      "note": "6. 졸업인증제: 2012~2022학년도 영어·고전독서 / 2023학년도 이후 3개 중 2개 이상. 편입생 등 면제"
+    },
+    {
+      "url": "https://www.sejong.ac.kr/kor/academics/graduation.do",
+      "retrieved": "2026-12-10",
+      "note": "졸업인증제 표·면제 대상 (최종수정일 2025-12-17)"
+    }
+  ]
+}

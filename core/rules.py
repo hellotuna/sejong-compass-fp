@@ -1,8 +1,9 @@
 """졸업요건 규칙 (data/rules/*.json → fp_graduation_rules).
 
 입학년도마다 교양 체계(중핵 / 교양필수)와 학과명이 달라 이름이 고정된 필드 대신 범용 버킷으로 표현한다.
-모든 값에는 근거(수강편람 쪽 또는 공식 URL)를 단다. 사람 검수(`verified_by`)가 없는 규칙은 적재하지 않는다.
-결정: decisions 2026-12-09 "졸업요건 규칙(M1-3) 범위".
+모든 값에는 근거(수강편람 쪽 또는 공식 URL)를 단다. 검수 기록(`verified_by`)이 없는 규칙은 적재하지 않는다.
+수강편람·학교 홈페이지로 확정하지 못한 항목은 `user_checks`에 남겨 화면에 "별도 확인 필요"로 보여 준다.
+결정: decisions 2026-12-09 "졸업요건 규칙(M1-3) 범위", 2026-12-10 "규칙 검수 위임·별도 확인 항목".
 """
 
 import json
@@ -14,7 +15,13 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, model_validator
 
-from core.models import Certification, CompletionType, SecondMajorType, SupportScope
+from core.models import (
+    AdmissionType,
+    Certification,
+    CompletionType,
+    SecondMajorType,
+    SupportScope,
+)
 
 RULES_DIR = Path(__file__).resolve().parents[1] / "data" / "rules"
 
@@ -54,12 +61,21 @@ class AreaChoice(BaseModel):
     areas: dict[str, list[str]] = Field(default_factory=dict)  # 영역 → 과목명
 
 
+class CourseListPolicy(StrEnum):
+    """버킷의 `required_courses`를 어떻게 판정하는가."""
+
+    ALL = "all"  # 목록의 과목을 모두 이수해야 한다 (교양필수·지정과목, p30 7.가 전공필수)
+    REFERENCE = "reference"  # 교과과정상 지정 과목(안내·추천용). 충족은 최소 학점으로만 판정 (p30 7.나 경과조치 등)
+
+
 class Bucket(BaseModel):
     key: str = Field(pattern=r"^[A-Z][A-Z0-9_]*$")
     label: str
     min_credits: Decimal = Field(ge=0)
     completion_types: list[CompletionType]  # 이 버킷에 합산되는 표준 이수구분
     required_courses: list[CourseRef] = Field(default_factory=list)
+    # 과목 일치는 이수구분과 무관하게 과목명·동일과목명·학수번호로 본다 (p30 6.다: 이수구분이 바뀌어도 지정과목 인정)
+    course_policy: CourseListPolicy = CourseListPolicy.ALL
     area_choice: AreaChoice | None = None
     sources: list[SourceRef] = Field(min_length=1)
 
@@ -96,6 +112,18 @@ class Recognition(BaseModel):
     sources: list[SourceRef] = Field(min_length=1)
 
 
+class UserCheck(BaseModel):
+    """수강편람·학교 홈페이지에서 찾지 못해 학생이 직접 확인해야 하는 항목. 화면에 "별도 확인 필요"로 보여 준다.
+
+    `sources`에는 찾아본 곳(편람 쪽·URL)을 남긴다. 계산은 이 항목을 빼고(학점 기준 등) 한다.
+    """
+
+    key: str = Field(pattern=r"^[A-Z][A-Z0-9_]*$")  # 규칙 안에서 유일
+    bucket: str | None = None  # 관련 버킷 key (규칙 전체에 관한 것이면 None)
+    message: str = Field(min_length=1)  # 학생에게 보여 줄 문장
+    sources: list[SourceRef] = Field(min_length=1)
+
+
 class GraduationRule(BaseModel):
     id: str = Field(pattern=r"^[A-Z]+-\d{4}$")  # 'AIDS-2026'
     dept_code: str  # 이 규칙을 쓰는 주전공 학과 코드 (수강편람 학과명 기준, 입학년도에 고정)
@@ -112,7 +140,10 @@ class GraduationRule(BaseModel):
     recognitions: list[Recognition] = Field(default_factory=list)
     certifications: list[Certification] = Field(default_factory=lambda: list(Certification))
     certifications_required: int = Field(default=2, ge=0)
+    # 졸업인증제를 면제받는 입학 구분 (p15: 편입생 면제)
+    certifications_exempt_admission: list[AdmissionType] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    user_checks: list[UserCheck] = Field(default_factory=list)
     handbook_id: str  # 'HANDBOOK-2026-1' (실제 원본 학기)
     rule_version: str
     verified_by: str | None = None
@@ -128,6 +159,12 @@ class GraduationRule(BaseModel):
         for sm in self.second_majors:
             if unknown := set(sm.primary_min_credits) - set(keys):
                 raise ValueError(f"다전공 규칙이 없는 버킷을 가리킴: {sorted(unknown)}")
+        check_keys = [c.key for c in self.user_checks]
+        if len(check_keys) != len(set(check_keys)):
+            raise ValueError(f"user_checks key 중복: {check_keys}")
+        for c in self.user_checks:
+            if c.bucket is not None and c.bucket not in keys:
+                raise ValueError(f"user_checks {c.key}가 없는 버킷을 가리킴: {c.bucket}")
         if sum(b.min_credits for b in self.buckets) > self.total_credits:
             raise ValueError("버킷 최소 학점 합이 졸업학점보다 크다")
         if self.certifications_required > len(self.certifications):
@@ -150,6 +187,8 @@ class GraduationRule(BaseModel):
             refs += sm.sources
         for rc in self.recognitions:
             refs += rc.sources
+        for uc in self.user_checks:
+            refs += uc.sources
         return sorted({r.page for r in refs if r.page is not None})
 
 
