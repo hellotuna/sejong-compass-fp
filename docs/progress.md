@@ -7,14 +7,14 @@
 - `core/repo.py`: `READ_TABLES`·`WRITE_TABLES`·계약 컬럼 상수, 개인정보 테이블 차단, `select("*")` 금지, `count_offerings`, `list_departments`
 - `app.py` + `pages/` 3개: 사이드바 "다음 학기 개설강좌 N건", 동의 체크박스, 내 정보 지우기, 고지문
 - `sql/fp_0001_init.sql` (`fp_schema_migrations`), `sql/README.md` — 2026-12-09 SQL Editor에서 적용 완료
-- 테스트: 단위 40개 통과, `-m db` 계약 테스트 7개 작성(미실행) / CI: `.github/workflows/ci.yml`
+- 테스트: 단위 40개 통과, `-m db` 계약 테스트 7개 통과(2026-12-09, `sb_secret_` 키로 접속 확인) / CI: `.github/workflows/ci.yml`
 - 스모크: Streamlit `AppTest`로 secrets 없이 3개 페이지 이동, 잘못된 학기 → 오류 표시 확인
 
 ### 사람이 할 일
-1. `uv run pytest -m db` 실행 — 계약 컬럼 조회·2026-1 개설강좌 > 0 확인 (`sb_secret_` 키 동작 확인 겸)
-2. `uv run streamlit run app.py` → 사이드바 "2027-1 개설강좌 N건" 확인
+1. ~~`uv run pytest -m db`~~ → 2026-12-09 통과
+2. ~~`uv run streamlit run app.py` 사이드바 건수 확인~~ → 2026-12-09 확인
 3. ~~SQL Editor에서 `sql/fp_0001_init.sql` 적용~~ → 2026-12-09 완료
-4. GitHub 저장소 연결 후 push → CI 확인
+4. (선택) GitHub 저장소 연결 후 push → CI 확인. 배포는 하지 않음(D-6)
 
 ### 다음 할 일 (M1)
 - D-1 LLM·임베딩 확정, 성적 엑셀 파서, 졸업요건 JSON, 수강편람 청킹·임베딩, 2026-1 `dept_code` 누락 확인
