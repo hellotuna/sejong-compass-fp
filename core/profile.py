@@ -4,7 +4,7 @@ from core.models import AdmissionType, StudentProfile, StudentType, SupportScope
 
 TRANSFER_NOTICE = (
     "편입생은 편입 시 소속 학과(부)장이 정해준 과목이수지정표에 따라 이수합니다(수강편람 p6). "
-    "졸업요건 분석은 참고용으로만 보세요."
+    "졸업요건 분석은 참고용으로만 보세요. 졸업인증제는 면제됩니다(p15)."
 )
 
 

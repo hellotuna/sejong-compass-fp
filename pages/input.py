@@ -228,7 +228,10 @@ def show_form() -> None:
         selection_mode="multi",
         default=prev.certifications if prev else [],
         format_func=lambda c: c.value,
-        help="졸업인증제: 영어·고전독서·소프트웨어코딩 중 2개 이상 통과해야 졸업 자격을 얻습니다(수강편람 p34).",
+        help=(
+            "졸업인증제(수강편람 p15): 2023학년도 이후 입학자는 영어·고전독서·소프트웨어코딩 중 2개 이상, "
+            "2022학년도 이전 입학자는 영어·고전독서 모두 통과해야 합니다. 편입생은 면제입니다."
+        ),
     )
 
     st.subheader("2. 성적표")
