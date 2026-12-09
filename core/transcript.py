@@ -18,10 +18,12 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from core.completion import is_ambiguous, normalize_completion_type
 from core.models import (
+    DEFAULT_PROGRAM_YEARS,
     KNOWN_GRADES,
     CompletionType,
     Grading,
     ParseResult,
+    Standing,
     TermSeason,
     TranscriptRow,
 )
@@ -263,14 +265,23 @@ def apply_course_matches(result: ParseResult, known_codes: Iterable[str]) -> Par
     return result
 
 
-def suggest_next_grade(rows: Iterable[TranscriptRow], transfer_grade: int | None = None) -> int:
+def suggest_standing(
+    rows: Iterable[TranscriptRow],
+    transfer_grade: int | None = None,
+    program_years: int = DEFAULT_PROGRAM_YEARS,
+) -> Standing:
     """다음 정규학기 학년 제안. 정규학기(1·2학기) 수만 센다(계절학기 제외).
 
-    편입생은 편입 학년 이전 학기를 이수한 것으로 본다. 4학년을 넘으면 4.
+    편입생은 편입 학년 이전 학기를 이수한 것으로 본다. 이수 학기가 수업연한의 2배 이상이면
+    수업연한 초과자(초과학기생)로 보고 학년은 수업연한으로 둔다(수강편람 p6·p33).
     """
-    regular_terms = {(r.year, r.season) for r in rows if r.season.is_regular}
-    before = (transfer_grade - 1) * 2 if transfer_grade else 0
-    return max(1, min(4, (before + len(regular_terms)) // 2 + 1))
+    rows = list(rows)
+    done = completed_regular_terms(rows) + ((transfer_grade - 1) * 2 if transfer_grade else 0)
+    return Standing(
+        grade=max(1, min(program_years, done // 2 + 1)),
+        extra_semester=done >= program_years * 2,
+        completed_regular_terms=completed_regular_terms(rows),
+    )
 
 
 def completed_regular_terms(rows: Iterable[TranscriptRow]) -> int:

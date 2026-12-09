@@ -22,6 +22,11 @@ def eligibility_errors(profile: StudentProfile, scope: SupportScope) -> list[str
             )
         else:
             errors.append("선택한 학과는 아직 지원하지 않습니다(준비 중).")
+    if profile.next_term_grade > scope.program_years(profile.dept_code):
+        errors.append(
+            f"학년은 수업연한({scope.program_years(profile.dept_code)}년)을 넘을 수 없습니다. "
+            "초과학기생이면 '수업연한 초과'를 선택하세요."
+        )
     return errors
 
 
@@ -33,5 +38,10 @@ def profile_notices(profile: StudentProfile) -> list[str]:
     if profile.teacher_training:
         notices.append(
             "교직과정 이수 요건은 졸업요건 분석에 포함하지 않습니다(수강편람 '교직과정 이수 안내' 참고)."
+        )
+    if profile.extra_semester:
+        notices.append(
+            "수업연한 초과자(초과학기생)는 매 학기 6학점 이상 18학점까지 수강신청하며(수강편람 p6), "
+            "재수강 횟수 제한이 없습니다(p33)."
         )
     return notices

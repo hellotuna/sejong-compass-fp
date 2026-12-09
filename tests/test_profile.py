@@ -3,6 +3,7 @@ from pydantic import ValidationError
 
 from core.models import (
     AdmissionType,
+    Certification,
     SecondMajor,
     SecondMajorType,
     StudentProfile,
@@ -66,3 +67,18 @@ def test_다전공_입력():
         second_majors=[SecondMajor(kind=SecondMajorType.MINOR, name="경영학과", dept_code="2110")]
     )
     assert p.second_majors[0].kind is SecondMajorType.MINOR
+
+
+def test_학년은_수업연한을_넘을_수_없다():
+    assert any("수업연한(4년)" in e for e in eligibility_errors(profile(next_term_grade=5), SCOPE))
+    five = SupportScope(years_by_dept={"3516": [2025]}, program_years_by_dept={"3516": 5})
+    assert eligibility_errors(profile(next_term_grade=5), five) == []
+
+
+def test_초과학기생_안내():
+    assert any("수업연한 초과자" in n for n in profile_notices(profile(extra_semester=True)))
+
+
+def test_졸업인증_입력():
+    p = profile(certifications=[Certification.ENGLISH, Certification.SW_CODING])
+    assert len(p.certifications) == 2

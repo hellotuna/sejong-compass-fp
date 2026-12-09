@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from core.models import (
     AdmissionType,
+    Certification,
     ParseResult,
     SecondMajor,
     SecondMajorType,
@@ -24,7 +25,7 @@ from core.transcript import (
     apply_course_matches,
     completed_regular_terms,
     parse,
-    suggest_next_grade,
+    suggest_standing,
 )
 from ui import resources, state
 
@@ -48,13 +49,18 @@ def show_confirmed() -> None:
     c1, c2, c3 = st.columns(3)
     c1.metric("주전공", names.get(profile.dept_code, profile.dept_code))
     c2.metric("입학년도", f"{profile.admission_year}학년도")
-    c3.metric(f"{settings.PLANNING_DISPLAY_TERM} 학년", f"{profile.next_term_grade}학년")
+    c3.metric(
+        f"{settings.PLANNING_DISPLAY_TERM} 학년",
+        f"{profile.next_term_grade}학년" + (" (초과학기)" if profile.extra_semester else ""),
+    )
     st.write(
         f"입학 구분: {profile.admission_type.value}"
         + (f"({profile.transfer_grade}학년 편입)" if profile.transfer_grade else "")
         + " · 다전공: "
         + (", ".join(f"{m.kind.value} {m.name}" for m in profile.second_majors) or "없음")
         + f" · 교직: {'이수' if profile.teacher_training else '해당 없음'}"
+        + " · 졸업인증: "
+        + (", ".join(c.value for c in profile.certifications) or "통과 없음")
     )
     for n in profile_notices(profile):
         st.warning(n)
@@ -216,6 +222,14 @@ def show_form() -> None:
             else:
                 name_missing = True
     teacher_training = st.checkbox("교직과정 이수", value=prev.teacher_training if prev else False)
+    certifications = st.pills(
+        "통과한 졸업인증 (해당하는 것 모두 선택)",
+        list(Certification),
+        selection_mode="multi",
+        default=prev.certifications if prev else [],
+        format_func=lambda c: c.value,
+        help="졸업인증제: 영어·고전독서·소프트웨어코딩 중 2개 이상 통과해야 졸업 자격을 얻습니다(수강편람 p34).",
+    )
 
     st.subheader("2. 성적표")
     st.caption(
@@ -244,15 +258,32 @@ def show_form() -> None:
         preview_transcript(transcript)
 
     st.subheader(f"3. {settings.PLANNING_DISPLAY_TERM} 학년")
-    suggested = suggest_next_grade(transcript.rows, transfer_grade) if transcript else 1
+    program_years = scope.program_years(dept_code)
+    standing = suggest_standing(
+        transcript.rows if transcript else [], transfer_grade, program_years
+    )
+    use_prev = prev is not None and not uploaded
+    st.caption(
+        f"성적표의 정규학기 {standing.completed_regular_terms}개(계절학기 제외) 기준 제안: "
+        f"{standing.grade}학년"
+        + (" · 수업연한 초과" if standing.extra_semester else "")
+        + f" (수업연한 {program_years}년)"
+    )
+    widget_key = f"{uploaded.file_id if uploaded else 'prev'}_{transfer_grade}_{program_years}"
     next_term_grade = st.number_input(
         f"{settings.PLANNING_DISPLAY_TERM}학기에 몇 학년인가요?",
         min_value=1,
-        max_value=4,
-        value=suggested,
+        max_value=program_years,
+        value=min(prev.next_term_grade, program_years) if use_prev else standing.grade,
         step=1,
-        help="성적표의 정규학기(1·2학기) 수로 제안한 값입니다. 휴학·군복무 등으로 다르면 고쳐 주세요.",
-        key=f"in_grade_{uploaded.file_id if uploaded else 'prev'}_{transfer_grade}",
+        help="휴학·군복무 등으로 제안과 다르면 고쳐 주세요.",
+        key=f"in_grade_{widget_key}",
+    )
+    extra_semester = st.checkbox(
+        "수업연한 초과자(초과학기생)",
+        value=prev.extra_semester if use_prev else standing.extra_semester,
+        help=f"정규학기 {program_years * 2}개 이상을 이수하고 다시 등록한 학생입니다.",
+        key=f"in_extra_{widget_key}",
     )
 
     # ---------------------------------------------------------------- 확정
@@ -274,6 +305,8 @@ def show_form() -> None:
                 admission_type=admission_type,
                 transfer_grade=transfer_grade,
                 next_term_grade=int(next_term_grade),
+                extra_semester=extra_semester,
+                certifications=list(certifications),
                 second_majors=second_majors,
                 teacher_training=teacher_training,
             )

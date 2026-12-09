@@ -127,6 +127,17 @@ class SecondMajor(BaseModel):
     dept_code: str | None = None  # departments에 있는 학과면 코드
 
 
+class Certification(StrEnum):
+    """졸업인증제 (수강편람 2026-1 p34: 3개 중 2개 이상 통과)."""
+
+    ENGLISH = "영어졸업인증"
+    CLASSICS = "고전독서졸업인증"
+    SW_CODING = "소프트웨어코딩졸업인증"
+
+
+DEFAULT_PROGRAM_YEARS = 4
+
+
 class StudentProfile(BaseModel):
     """학사 정보. 학번 전체·이름은 받지 않는다(입학년도만)."""
 
@@ -135,9 +146,12 @@ class StudentProfile(BaseModel):
     admission_year: int = Field(ge=1990, le=2100)
     admission_type: AdmissionType = AdmissionType.FRESHMAN
     transfer_grade: int | None = Field(default=None, ge=2, le=4)
-    next_term_grade: int = Field(ge=1, le=4)  # 다음 학기(PLANNING_DISPLAY_TERM) 학년
+    # 다음 학기(PLANNING_DISPLAY_TERM) 학년. 상한은 학과 수업연한(4, 건축학 5) — eligibility_errors가 검사
+    next_term_grade: int = Field(ge=1, le=5)
+    extra_semester: bool = False  # 수업연한 초과자(초과학기생)
     second_majors: list[SecondMajor] = Field(default_factory=list)
     teacher_training: bool = False
+    certifications: list[Certification] = Field(default_factory=list)  # 통과한 졸업인증
 
     @model_validator(mode="after")
     def _transfer_grade_only_for_transfer(self) -> "StudentProfile":
@@ -149,9 +163,21 @@ class StudentProfile(BaseModel):
 
 
 class SupportScope(BaseModel):
-    """지원 범위: 주전공 학과 코드 → 지원 입학년도. 졸업요건 규칙에서 만든다(하드코딩 금지)."""
+    """지원 범위: 주전공 학과 코드 → 지원 입학년도·수업연한. 졸업요건 규칙에서 만든다(하드코딩 금지)."""
 
     years_by_dept: dict[str, list[int]] = Field(default_factory=dict)
+    program_years_by_dept: dict[str, int] = Field(default_factory=dict)
 
     def supports(self, dept_code: str, admission_year: int) -> bool:
         return admission_year in self.years_by_dept.get(dept_code, [])
+
+    def program_years(self, dept_code: str | None) -> int:
+        return self.program_years_by_dept.get(dept_code or "", DEFAULT_PROGRAM_YEARS)
+
+
+class Standing(BaseModel):
+    """성적표로 제안하는 다음 정규학기 학년."""
+
+    grade: int
+    extra_semester: bool  # 수업연한 초과자
+    completed_regular_terms: int

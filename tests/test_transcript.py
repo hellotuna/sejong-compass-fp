@@ -10,7 +10,7 @@ from core.transcript import (
     apply_course_matches,
     completed_regular_terms,
     parse,
-    suggest_next_grade,
+    suggest_standing,
 )
 from tests.xlsx_factory import HEADER, make_row, make_xlsx
 
@@ -164,24 +164,43 @@ def _rows(terms):
 def test_정규학기_수로_다음_학년_제안_계절학기_제외():
     rows = _rows([("2018", "1학기"), ("2018", "2학기"), ("2018", "겨울학기"), ("2019", "1학기")])
     assert completed_regular_terms(rows) == 3
-    assert suggest_next_grade(rows) == 2  # 3학기 이수 → 다음은 2학년 2학기
+    st = suggest_standing(rows)
+    assert (st.grade, st.extra_semester, st.completed_regular_terms) == (2, False, 3)
 
 
 def test_휴학으로_연도가_비어도_학기_수로_계산():
     rows = _rows([("2018", "1학기"), ("2018", "2학기"), ("2024", "1학기"), ("2025", "2학기")])
-    assert suggest_next_grade(rows) == 3
+    assert suggest_standing(rows).grade == 3
 
 
-def test_8학기_이상이면_4학년():
-    rows = _rows([(str(2018 + i // 2), "1학기" if i % 2 == 0 else "2학기") for i in range(9)])
-    assert suggest_next_grade(rows) == 4
+def test_7학기_이수면_4학년_초과학기_아님():
+    rows = _rows([(str(2018 + i // 2), "1학기" if i % 2 == 0 else "2학기") for i in range(7)])
+    assert suggest_standing(rows).model_dump(include={"grade", "extra_semester"}) == {
+        "grade": 4,
+        "extra_semester": False,
+    }
+
+
+def test_8학기_이상이면_4학년_초과학기():
+    rows = _rows([(str(2018 + i // 2), "1학기" if i % 2 == 0 else "2학기") for i in range(8)])
+    st = suggest_standing(rows)
+    assert (st.grade, st.extra_semester) == (4, True)
+
+
+def test_5년제는_5학년까지_10학기부터_초과학기():
+    rows = _rows([(str(2018 + i // 2), "1학기" if i % 2 == 0 else "2학기") for i in range(8)])
+    st = suggest_standing(rows, program_years=5)
+    assert (st.grade, st.extra_semester) == (5, False)
+    rows10 = _rows([(str(2018 + i // 2), "1학기" if i % 2 == 0 else "2학기") for i in range(10)])
+    assert suggest_standing(rows10, program_years=5).extra_semester
 
 
 def test_편입생은_편입_학년부터():
-    rows = _rows([("2024", "1학기")])
-    assert suggest_next_grade(rows, transfer_grade=3) == 3  # 3학년 1학기 이수 → 3학년 2학기
-    assert suggest_next_grade(_rows([("2024", "1학기"), ("2024", "2학기")]), transfer_grade=3) == 4
+    assert suggest_standing(_rows([("2024", "1학기")]), transfer_grade=3).grade == 3
+    assert (
+        suggest_standing(_rows([("2024", "1학기"), ("2024", "2학기")]), transfer_grade=3).grade == 4
+    )
 
 
 def test_성적이_없으면_1학년():
-    assert suggest_next_grade([]) == 1
+    assert suggest_standing([]).grade == 1

@@ -60,6 +60,7 @@ def input_summary() -> None:
     st.markdown(
         f"**{dept_name(profile.dept_code)}** · {profile.admission_year}학년도 입학 · "
         f"다음 학기 {profile.next_term_grade}학년"
+        + ("(초과학기)" if profile.extra_semester else "")
     )
     st.caption(f"성적 {len(transcript.rows)}과목 · 인정 {transcript.earned_credits}학점")
 
