@@ -24,6 +24,8 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# 줄 길이는 ruff format(100)이 맡는다. 한글은 폭 2로 계산돼 문구·주석이 쉽게 넘으므로 E501은 끈다.
+ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
