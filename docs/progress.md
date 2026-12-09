@@ -1,5 +1,15 @@
 # 진행 상황
 
+## 2026-12-09 M1 계획 (데이터)
+- 자료: `data/raw/2026-1학기 수강편람_20260123.pdf`(147쪽, 입학년도별 교과과정 p34~70 = 2019~2026), 성적표 샘플 `기이수성적조회_*.xlsx`
+- 작업 단위 (브랜치 순서)
+  1. `feat/m1-offerings-check` — 2026-1 개설강좌 `dept_code` 점검 (읽기 전용)
+  2. `feat/m1-profile-transcript` — `StudentProfile`·`TranscriptRow`, 성적 파서, 정보 입력 화면, 입력 전 이용 제한
+  3. `feat/m1-rules` — (인공지능)데이터사이언스학과 2026→2019 규칙 JSON(사람 검수), `fp_0002`, 적재
+  4. `feat/m1-handbook` — 청킹(페이지 보존) → D-1 임베딩 비교 → `fp_0003` → 적재
+  5. `feat/m1-course-embeddings` — 교과목 개요 임베딩
+- 범위 결정: decisions 2026-12-09 "M1 범위"
+
 ## 2026-12-09 M0 기반 (브랜치 `feat/m0-skeleton`)
 ### 완료
 - uv 프로젝트(Python 3.12): streamlit 1.68.0, supabase 2.34.1, pydantic 2.14.4, pydantic-settings 2.16.4, pandas 3.1.2, openpyxl 3.1.5 / dev: pytest 9.2.0, ruff 0.17.6
