@@ -1,0 +1,117 @@
+from unittest.mock import MagicMock
+
+import pytest
+
+from core import repo as repo_mod
+from core.repo import ForbiddenTableError, Repo, check_read, check_write
+
+
+@pytest.fixture
+def client() -> MagicMock:
+    return MagicMock()
+
+
+# --- 허용 목록 ---
+def test_읽기_허용_테이블은_계약과_일치한다():
+    assert {
+        "departments",
+        "courses",
+        "course_offerings",
+        "course_prerequisites",
+        "course_syllabi",
+    } == repo_mod.SHARED_READ_TABLES
+    assert repo_mod.SHARED_READ_TABLES <= repo_mod.READ_TABLES
+    assert all(t.startswith("fp_") for t in repo_mod.READ_TABLES - repo_mod.SHARED_READ_TABLES)
+
+
+def test_쓰기_허용_테이블은_모두_fp_접두사():
+    assert repo_mod.WRITE_TABLES
+    assert all(t.startswith("fp_") for t in repo_mod.WRITE_TABLES)
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "users",
+        "user_courses",
+        "user_profiles",
+        "auth_sessions",
+        "course_import_previews",
+        "auth.users",
+    ],
+)
+def test_개인정보_테이블은_읽지_않는다(table):
+    with pytest.raises(ForbiddenTableError):
+        check_read(table)
+
+
+@pytest.mark.parametrize("table", ["curricula", "careers", "fp_unknown"])
+def test_허용_목록_밖_테이블_읽기는_예외(table):
+    with pytest.raises(ForbiddenTableError):
+        check_read(table)
+
+
+@pytest.mark.parametrize("table", [*sorted(repo_mod.SHARED_READ_TABLES), "users"])
+def test_기존_테이블_쓰기는_예외(table):
+    with pytest.raises(ForbiddenTableError):
+        check_write(table)
+
+
+def test_허용_안_된_fp_테이블_쓰기도_예외():
+    with pytest.raises(ForbiddenTableError):
+        check_write("fp_not_created_yet")
+
+
+def test_fp_테이블_쓰기는_허용():
+    check_write("fp_schema_migrations")
+
+
+def test_허용_안_된_테이블은_클라이언트를_호출하기_전에_막는다(client):
+    r = Repo(client)
+    with pytest.raises(ForbiddenTableError):
+        r._select("users", ("id",))
+    with pytest.raises(ForbiddenTableError):
+        r._writer("courses")
+    client.table.assert_not_called()
+
+
+# --- 컬럼 명시 ---
+def test_select_별표는_금지(client):
+    with pytest.raises(ValueError):
+        Repo(client)._select("courses", ("*",))
+
+
+def test_계약에_없는_컬럼은_금지(client):
+    with pytest.raises(ValueError):
+        Repo(client)._select("courses", ("course_code", "secret_column"))
+
+
+# --- 조회 함수 ---
+def test_count_offerings는_term_필터를_건다(client):
+    builder = client.table.return_value.select.return_value
+    builder.eq.return_value.execute.return_value = MagicMock(count=1234, data=[])
+
+    assert Repo(client).count_offerings("2026-1") == 1234
+
+    client.table.assert_called_once_with("course_offerings")
+    client.table.return_value.select.assert_called_once_with("id", count="exact", head=True)
+    builder.eq.assert_called_once_with("term", "2026-1")
+
+
+def test_count_offerings_건수가_없으면_0(client):
+    builder = client.table.return_value.select.return_value
+    builder.eq.return_value.execute.return_value = MagicMock(count=None, data=[])
+    assert Repo(client).count_offerings("2026-1") == 0
+
+
+def test_list_departments는_계약_컬럼만_조회한다(client):
+    builder = client.table.return_value.select.return_value
+    builder.order.return_value.execute.return_value = MagicMock(
+        data=[{"code": "3270", "name": "데이터사이언스학과", "college": "소프트웨어융합대학"}]
+    )
+
+    depts = Repo(client).list_departments()
+
+    client.table.assert_called_once_with("departments")
+    client.table.return_value.select.assert_called_once_with("code,name,college")
+    assert depts[0].name == "데이터사이언스학과"
