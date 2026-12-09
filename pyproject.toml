@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "세종대 AI 수강 나침반 (Streamlit)"
 requires-python = ">=3.12"
 dependencies = [
+    "google-genai>=3.8.0",
     "openpyxl>=3.1.5",
     "pandas>=3.1.2",
     "pydantic>=2.14.4",
