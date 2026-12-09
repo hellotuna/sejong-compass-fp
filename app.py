@@ -5,8 +5,7 @@ import logging
 import streamlit as st
 from pydantic import ValidationError
 
-from core.config import Settings, load_settings
-from core.repo import Repo, create_repo
+from ui import resources, state
 
 log = logging.getLogger(__name__)
 
@@ -21,32 +20,8 @@ CONSENT_TEXT = (
 
 st.set_page_config(page_title="세종대 AI 수강 나침반", page_icon="🧭", layout="wide")
 
-
-def _read_secrets() -> dict:
-    try:
-        return st.secrets.to_dict()
-    except FileNotFoundError:
-        return {}  # secrets.toml이 없으면 환경변수만 사용
-
-
-@st.cache_resource
-def get_settings() -> Settings:
-    return load_settings(_read_secrets())
-
-
-@st.cache_resource
-def get_repo() -> Repo:
-    s = get_settings()
-    return create_repo(s.SUPABASE_URL, s.SUPABASE_SECRET_KEY.get_secret_value())
-
-
-@st.cache_data(ttl=3600, show_spinner=False)
-def cached_offering_count(term: str) -> int:
-    return get_repo().count_offerings(term)
-
-
 try:
-    settings = get_settings()
+    settings = resources.get_settings()
 except ValidationError as e:
     # 입력값(input)은 보여주지 않고 어떤 설정이 잘못됐는지만 표시한다.
     fields = ", ".join(str(err["loc"][0]) for err in e.errors())
@@ -56,25 +31,37 @@ except ValidationError as e:
     )
     st.stop()
 
-if "consent" not in st.session_state:
-    st.session_state.consent = False
-
-
-def clear_my_info() -> None:
-    for key in list(st.session_state.keys()):
-        del st.session_state[key]
-    st.session_state.consent = False
+st.session_state.setdefault(state.CONSENT, False)
 
 
 def offering_count_text() -> str:
     if not settings.has_supabase:
         return "DB 설정이 없어 개설강좌를 조회하지 못했습니다."
     try:
-        n = cached_offering_count(settings.PLANNING_DATA_TERM)
+        n = resources.offering_count(settings.PLANNING_DATA_TERM)
     except Exception as e:  # 원본 예외 메시지에 요청 정보가 섞일 수 있어 화면에는 내지 않는다
         log.warning("개설강좌 조회 실패: %s", type(e).__name__)
         return "개설강좌 조회 실패 — secrets 설정과 네트워크를 확인하세요."
     return f"{settings.PLANNING_DISPLAY_TERM} 개설강좌 {n:,}건"
+
+
+def dept_name(code: str) -> str:
+    try:
+        return next((d.name for d in resources.departments() if d.code == code), code)
+    except Exception:
+        return code
+
+
+def input_summary() -> None:
+    profile, transcript = state.confirmed_profile(), state.confirmed_transcript()
+    if not (profile and transcript):
+        st.caption("입력한 정보 없음 — '정보 입력'에서 확정하세요.")
+        return
+    st.markdown(
+        f"**{dept_name(profile.dept_code)}** · {profile.admission_year}학년도 입학 · "
+        f"다음 학기 {profile.next_term_grade}학년"
+    )
+    st.caption(f"성적 {len(transcript.rows)}과목 · 인정 {transcript.earned_credits}학점")
 
 
 pages = [
@@ -88,9 +75,10 @@ with st.sidebar:
     st.markdown(f"**다음 학기: {settings.PLANNING_DISPLAY_TERM}**")
     st.caption(offering_count_text())
     st.divider()
-    st.checkbox("개인정보 처리 안내에 동의합니다", key="consent", help=CONSENT_TEXT)
+    input_summary()
+    st.checkbox("개인정보 처리 안내에 동의합니다", key=state.CONSENT, help=CONSENT_TEXT)
     st.caption(CONSENT_TEXT)
-    st.button("내 정보 지우기", on_click=clear_my_info, width="stretch")
+    st.button("내 정보 지우기", on_click=state.clear_all, width="stretch")
     st.divider()
     st.caption(f"⚠️ {DISCLAIMER}")
 
