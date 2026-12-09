@@ -39,23 +39,34 @@ create table public.fp_graduation_rules (       -- 학과 × 입학년도 범위
   rule            jsonb not null,               -- data/rules/*.json (형식: core/rules.py GraduationRule)
   source_pages    int[] not null,               -- 근거 수강편람 페이지
   handbook_id     text not null,                -- fp_handbook_documents.id
-  verified_by     text not null,                -- 사람 검수 표시 (검수 전 규칙은 적재 안 함)
+  verified_by     text not null,                -- 검수 표시: 사람 또는 위임 검수 (검수 전 규칙은 적재 안 함)
   rule_version    text not null,
   created_at      timestamptz not null default now()
 );
 ```
-`rule` 형식 (초안, 숫자는 예시 — 실제 값은 수강편람에서 사람이 검수):
+`rule` 형식은 `core/rules.py`의 `GraduationRule`이 정한다. 검수 기록은 `docs/rules-review.md`. `AIDS-2026`에서 줄인 예:
 ```json
 {
-  "total_credits": 130,
+  "id": "AIDS-2026", "dept_code": "3516", "admission_from": 2026, "admission_to": 2026, "program_years": 4,
+  "total_credits": "130", "major_dept_codes": ["3516"],
   "buckets": [
-    {"key": "MAJOR_REQUIRED", "label": "전공필수", "min_credits": 0, "match": {"completion_types": ["전공필수"]}},
-    {"key": "MAJOR_ELECTIVE", "label": "전공선택", "min_credits": 0, "match": {"completion_types": ["전공선택"]}}
+    {"key": "MAJOR_REQUIRED", "label": "전공필수", "min_credits": "24", "completion_types": ["전공필수"],
+     "required_courses": [{"name": "데이터분석개론", "course_code": "010142", "credits": "3", "when": "2-1",
+                           "sources": [{"url": "https://www.sejong.ac.kr/curriculum/…", "retrieved": "2026-12-10"}]}],
+     "course_policy": "all",
+     "sources": [{"page": 37, "note": "필수(B) 24"}]}
   ],
-  "required_courses": [{"course_code": "000000", "alt_codes": []}],
-  "notes": ["복수전공 시 전공학점 변경 — MVP 미지원"]
+  "certifications": ["영어졸업인증", "고전독서졸업인증", "소프트웨어코딩졸업인증"], "certifications_required": 2,
+  "certifications_exempt_admission": ["편입학"],
+  "user_checks": [{"key": "SECOND_MAJOR_MAJOR_BASIC", "bucket": "MAJOR_BASIC",
+                   "message": "… 학과 사무실에서 확인하세요.", "sources": [{"page": 101}]}],
+  "handbook_id": "HANDBOOK-2026-1", "rule_version": "2026-12-10.2",
+  "verified_by": "Claude 2026-12-10 (사용자 위임 검수)", "sources": [{"page": 34, "note": "졸업이수학점 130"}]
 }
 ```
+- 생략한 필드: `second_majors`(다전공별 학점), `recognitions`(타 학과 과목 전공 인정, 추천용), `notes`, 버킷의 `area_choice`(균형교양 영역).
+- `course_policy`: `all` = 목록 과목을 모두 이수 / `reference` = 목록은 안내용, 충족은 `min_credits`로만 판정.
+- `user_checks`: 근거를 찾지 못한 판단. 화면에 "별도 확인 필요"로 그대로 보여 준다.
 
 ## 3. 수강편람 RAG
 ```sql
