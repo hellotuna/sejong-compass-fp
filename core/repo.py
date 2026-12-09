@@ -17,7 +17,7 @@ FP_PREFIX = "fp_"
 PAGE_SIZE = 1000
 
 # shared-contract.md §2와 일치해야 한다.
-COLUMNS: Mapping[str, tuple[str, ...]] = {
+SHARED_COLUMNS: Mapping[str, tuple[str, ...]] = {
     "departments": ("code", "name", "college"),
     "courses": (
         "course_code",
@@ -29,7 +29,6 @@ COLUMNS: Mapping[str, tuple[str, ...]] = {
         "overview",
         "objectives",
         "latest_term",
-        "updated_at",
     ),
     "course_offerings": (
         "id",
@@ -67,11 +66,28 @@ COLUMNS: Mapping[str, tuple[str, ...]] = {
     ),
 }
 
-# 기존(Compass) 테이블 중 읽기 허용 — COLUMNS의 키와 같다.
-SHARED_READ_TABLES: frozenset[str] = frozenset(COLUMNS)
+# 이 서비스 소유 fp_ 테이블 (data-schema.md, sql/). 마일스톤마다 SQL을 적용하며 추가한다.
+FP_COLUMNS: Mapping[str, tuple[str, ...]] = {
+    "fp_schema_migrations": ("version", "name", "applied_at"),
+    "fp_graduation_rules": (
+        "id",
+        "dept_code",
+        "admission_from",
+        "admission_to",
+        "program_years",
+        "rule",
+        "source_pages",
+        "handbook_id",
+        "verified_by",
+        "rule_version",
+        "created_at",
+    ),
+}
+COLUMNS: Mapping[str, tuple[str, ...]] = {**SHARED_COLUMNS, **FP_COLUMNS}
 
-# 이 서비스 소유 fp_ 테이블 (data-schema.md). 마일스톤마다 SQL을 적용하며 추가한다.
-FP_TABLES: frozenset[str] = frozenset({"fp_schema_migrations"})
+# 기존(Compass) 테이블 중 읽기 허용
+SHARED_READ_TABLES: frozenset[str] = frozenset(SHARED_COLUMNS)
+FP_TABLES: frozenset[str] = frozenset(FP_COLUMNS)
 
 READ_TABLES: frozenset[str] = SHARED_READ_TABLES | FP_TABLES
 WRITE_TABLES: frozenset[str] = FP_TABLES
@@ -182,6 +198,31 @@ class Repo:
             data = self._select("courses", ("course_code",)).in_("course_code", part).execute().data
             found |= {row["course_code"] for row in data}
         return found
+
+    # --- fp_graduation_rules ---
+    def list_rule_scope(self) -> list[dict[str, Any]]:
+        """지원 범위 계산용 (rule 본문 없이)."""
+        cols = ("id", "dept_code", "admission_from", "admission_to", "program_years")
+        return list(self._select("fp_graduation_rules", cols).execute().data)
+
+    def get_rule(self, dept_code: str, admission_year: int) -> dict[str, Any] | None:
+        data = (
+            self._select("fp_graduation_rules", ("id", "rule"))
+            .eq("dept_code", dept_code)
+            .lte("admission_from", admission_year)
+            .gte("admission_to", admission_year)
+            .execute()
+            .data
+        )
+        return data[0]["rule"] if data else None
+
+    def upsert_rules(self, rows: list[dict[str, Any]]) -> int:
+        if not rows:
+            return 0
+        if unknown := {k for r in rows for k in r} - set(COLUMNS["fp_graduation_rules"]):
+            raise ValueError(f"fp_graduation_rules에 없는 컬럼: {sorted(unknown)}")
+        self._writer("fp_graduation_rules").upsert(rows, on_conflict="id").execute()
+        return len(rows)
 
     def fetch_sample(self, table: str, limit: int = 1) -> list[dict[str, Any]]:
         """계약 테스트용: 계약 컬럼 전체로 몇 행 조회."""

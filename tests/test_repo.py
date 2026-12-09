@@ -144,3 +144,32 @@ def test_existing_course_codes는_나눠서_in_조회(client):
         ("course_code", ["000001", "000002"]),
         ("course_code", ["000003"]),
     ]
+
+
+def test_fp_graduation_rules는_읽기_쓰기_허용():
+    check_read("fp_graduation_rules")
+    check_write("fp_graduation_rules")
+
+
+def test_upsert_rules(client):
+    rows = [{"id": "X-2026", "dept_code": "1", "rule": {}}]
+    assert Repo(client).upsert_rules(rows) == 1
+    client.table.assert_called_once_with("fp_graduation_rules")
+    client.table.return_value.upsert.assert_called_once_with(rows, on_conflict="id")
+
+
+def test_upsert_rules_모르는_컬럼은_거부(client):
+    with pytest.raises(ValueError, match="secret"):
+        Repo(client).upsert_rules([{"id": "X", "secret": 1}])
+    client.table.assert_not_called()
+
+
+def test_get_rule은_입학년도_범위로_찾는다(client):
+    q = client.table.return_value.select.return_value
+    q.eq.return_value.lte.return_value.gte.return_value.execute.return_value = MagicMock(
+        data=[{"id": "X-2024", "rule": {"id": "X-2024"}}]
+    )
+    assert Repo(client).get_rule("3516", 2025) == {"id": "X-2024"}
+    q.eq.assert_called_once_with("dept_code", "3516")
+    q.eq.return_value.lte.assert_called_once_with("admission_from", 2025)
+    q.eq.return_value.lte.return_value.gte.assert_called_once_with("admission_to", 2025)
