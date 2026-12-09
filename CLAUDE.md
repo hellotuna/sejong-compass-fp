@@ -41,7 +41,7 @@ core/                   # Streamlit을 import하지 않는 순수 로직 (테스
   agent/                # orchestrator.py, tools.py, llm.py, prompts/<name>.v<N>.md
 scripts/                # 1회성 적재: 수강편람 청킹·임베딩, 교과목 임베딩, 졸업요건 JSON 적재
 sql/                    # fp_NNNN_*.sql — 사람이 Supabase SQL Editor에서 수동 적용
-data/rules/             # 학과·학번별 졸업요건 JSON (사람 검수본)
+data/rules/             # 학과·학번별 졸업요건 JSON (검수본: 사람 또는 위임 검수)
 data/raw/               # 수강편람 PDF·성적표 샘플 (git 제외)
 tests/
 docs/
