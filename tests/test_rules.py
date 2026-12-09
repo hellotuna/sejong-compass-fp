@@ -32,6 +32,7 @@ def test_가짜_규칙_검증_통과():
         {"sources": [{"note": "근거 없음"}]},
         {"major_dept_codes": []},
         {"certifications_required": 4},
+        {"total_credits": "20"},
     ],
 )
 def test_잘못된_규칙은_실패(over):
@@ -130,3 +131,11 @@ def test_DB_행_변환():
     assert row["source_pages"] == [3, 4, 5]
     assert row["rule"]["buckets"][0]["min_credits"] == "24"
     json.dumps(row)  # jsonb로 보낼 수 있어야 한다
+
+
+def test_저장소의_실제_규칙_파일은_모두_유효하다():
+    rules = load_rule_files()  # data/rules/*.json
+    assert rules, "data/rules에 규칙이 없다"
+    for r in rules:
+        assert r.handbook_id == "HANDBOOK-2026-1"
+        assert all(b.sources for b in r.buckets)

@@ -128,6 +128,8 @@ class GraduationRule(BaseModel):
         for sm in self.second_majors:
             if unknown := set(sm.primary_min_credits) - set(keys):
                 raise ValueError(f"다전공 규칙이 없는 버킷을 가리킴: {sorted(unknown)}")
+        if sum(b.min_credits for b in self.buckets) > self.total_credits:
+            raise ValueError("버킷 최소 학점 합이 졸업학점보다 크다")
         if self.certifications_required > len(self.certifications):
             raise ValueError("certifications_required가 인증 종류 수보다 크다")
         return self

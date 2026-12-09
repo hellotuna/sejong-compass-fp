@@ -1,0 +1,153 @@
+{
+  "id": "AIDS-2026",
+  "dept_code": "3516",
+  "dept_name": "인공지능데이터사이언스학과",
+  "college": "인공지능융합대학",
+  "track": "인공지능융합",
+  "admission_from": 2026,
+  "admission_to": 2026,
+  "program_years": 4,
+  "total_credits": "130",
+  "major_dept_codes": ["3516"],
+  "buckets": [
+    {
+      "key": "COMMON_LIBERAL_REQUIRED",
+      "label": "교양 공통필수",
+      "min_credits": "12",
+      "completion_types": ["공통교양필수"],
+      "required_courses": [
+        {"name": "세종인을위한진로설계", "credits": "1", "when": "1-1", "alt_names": ["신입생세미나A", "신입생세미나"], "sources": [{"page": 34}, {"page": 4, "note": "신입생세미나A → 세종인을위한진로설계"}, {"page": 29, "note": "신입생세미나 → 신입생세미나A"}]},
+        {"name": "세종인을위한전공탐색", "credits": "1", "when": "1-2", "alt_names": ["신입생세미나B", "대학생활과진로탐색"], "sources": [{"page": 34}, {"page": 4, "note": "신입생세미나B → 세종인을위한전공탐색"}, {"page": 29, "note": "대학생활과진로탐색 → 신입생세미나B"}]},
+        {"name": "비판적사고와창의적글쓰기", "credits": "3", "when": "1-1", "alt_names": ["문제해결을위한글쓰기와발표", "쓰기와말하기"], "sources": [{"page": 34, "note": "인공지능융합 1-1"}, {"page": 29, "note": "과목명 변경"}]},
+        {"name": "서양철학:쟁점과토론", "credits": "3", "when": "1-2", "alt_names": ["사회와가치"], "sources": [{"page": 34, "note": "인공지능융합 1-2"}, {"page": 29}]},
+        {"name": "대학영어", "credits": "2", "when": "1-2", "sources": [{"page": 34, "note": "인공지능융합 1-2, 수준별 수업"}]},
+        {"name": "창업과기업가정신", "credits": "1", "when": "2~4학년", "alt_names": ["창업과기업가정신1"], "sources": [{"page": 34}, {"page": 29, "note": "창업과기업가정신1 → 창업과기업가정신(2026)"}]},
+        {"name": "취창업과진로역량개발", "credits": "1", "when": "3~4학년", "alt_names": ["취창업과진로설계"], "sources": [{"page": 34}, {"page": 29}]}
+      ],
+      "sources": [{"page": 34, "note": "공통필수 7과목 12학점"}, {"page": 37, "note": "공통 12"}]
+    },
+    {
+      "key": "BALANCED_LIBERAL_REQUIRED",
+      "label": "균형교양",
+      "min_credits": "9",
+      "completion_types": ["균형교양필수"],
+      "area_choice": {
+        "min_areas": 3,
+        "excluded_areas": ["자연과과학"],
+        "areas": {
+          "역사와사상": ["동서양의사상과윤리", "성서와기독교", "세계사", "한국현대사"],
+          "자연과과학": ["생명과학의이해", "수의세계", "지구환경과기후변화", "현대과학으로의초대"],
+          "경제와사회": ["경영학", "경제학", "미디어빅뱅과방송", "현대사회와법", "복지국가의이해"],
+          "문화와예술": ["융합예술의이해", "컴퓨터게임과메타버스", "한국의문화와한류", "현대예술의이해"],
+          "융합과창의": ["공간과인간:인문,예술,공학의융합", "기계,인간,지능", "심리학과인공지능", "우주와문명", "융합과학탐구", "융합적사고", "융합적사고에기반한이공계글쓰기", "융합적사고에기반한인문사회계글쓰기", "인지과학:마음,언어,기계"]
+        }
+      },
+      "sources": [{"page": 35, "note": "소속 계열과 다른 3개 영역에서 9학점, 2~4학년. 자연과과학 영역은 인공지능융합 계열 제외"}, {"page": 37, "note": "균형 9"}]
+    },
+    {
+      "key": "BASIC_LIBERAL_REQUIRED",
+      "label": "학문기초교양",
+      "min_credits": "9",
+      "completion_types": ["학문기초교양필수"],
+      "required_courses": [
+        {"name": "미적분학1", "credits": "3", "when": "1-1", "alt_names": ["기초미적분학", "일변수미적분학"], "sources": [{"page": 36, "note": "인공지능융합 1-1"}, {"page": 29}]},
+        {"name": "고급프로그래밍활용", "credits": "3", "when": "1-1", "alt_names": ["고급프로그래밍입문-P"], "sources": [{"page": 36, "note": "인공지능융합 1-1"}, {"page": 29}]},
+        {"name": "인공지능과빅데이터", "credits": "3", "when": "1-2", "sources": [{"page": 36, "note": "인공지능융합 1-2 (*** 국방AI로봇융합공학과만 2-1)"}]}
+      ],
+      "sources": [{"page": 36, "note": "인공지능융합 학점 합계 9"}, {"page": 37, "note": "학문기초 9"}]
+    },
+    {
+      "key": "MAJOR_BASIC",
+      "label": "전공기초",
+      "min_credits": "15",
+      "completion_types": ["전공기초"],
+      "required_courses": [
+        {"name": "확률및통계", "credits": "3", "when": "1-1", "sources": [{"page": 36}]},
+        {"name": "C프로그래밍및실습", "credits": "3", "when": "1-1", "sources": [{"page": 36}]},
+        {"name": "고급C프로그래밍및실습", "credits": "3", "when": "1-2", "sources": [{"page": 36}]},
+        {"name": "선형대수", "credits": "3", "when": "1-2", "sources": [{"page": 36}]},
+        {"name": "공업수학1", "credits": "3", "when": "1-2", "sources": [{"page": 36}]}
+      ],
+      "sources": [{"page": 36, "note": "인공지능융합 학점 합계 15"}, {"page": 37, "note": "전공기초(A) 15"}]
+    },
+    {
+      "key": "MAJOR_REQUIRED",
+      "label": "전공필수",
+      "min_credits": "24",
+      "completion_types": ["전공필수"],
+      "required_courses": [],
+      "sources": [{"page": 37, "note": "필수(B) 24. 과목 목록은 수강편람·홈페이지에 없음 → 개설강좌 초안 검수 후 채움"}]
+    },
+    {
+      "key": "MAJOR_ELECTIVE",
+      "label": "전공선택",
+      "min_credits": "36",
+      "completion_types": ["전공선택"],
+      "sources": [{"page": 37, "note": "선택(C) 36, 소계(B+C) 60, 총계(A+B+C) 75"}]
+    }
+  ],
+  "second_majors": [
+    {
+      "kind": "복수전공",
+      "primary_min_credits": {"MAJOR_REQUIRED": "15", "MAJOR_ELECTIVE": "24"},
+      "second_min_credits": {"MAJOR_REQUIRED": "15", "MAJOR_ELECTIVE": "24", "TOTAL": "39"},
+      "notes": ["주전공·복수전공 각각 전필 15, 전선 24, 합계 39", "다전공 시 전공기초(A) 요건 변화는 편람에 명시 없음 — 검수 필요"],
+      "sources": [{"page": 34}, {"page": 99, "note": "2014학년도 이후 입학자 일반 학과"}]
+    },
+    {
+      "kind": "연계전공",
+      "primary_min_credits": {"MAJOR_REQUIRED": "15", "MAJOR_ELECTIVE": "24"},
+      "second_min_credits": {"MAJOR_REQUIRED": "15", "MAJOR_ELECTIVE": "24", "TOTAL": "39"},
+      "notes": ["복수전공과 같음 (연계·융합전공 포함)"],
+      "sources": [{"page": 34}, {"page": 99}]
+    },
+    {
+      "kind": "융합전공",
+      "primary_min_credits": {"MAJOR_REQUIRED": "15", "MAJOR_ELECTIVE": "24"},
+      "second_min_credits": {"MAJOR_REQUIRED": "15", "MAJOR_ELECTIVE": "24", "TOTAL": "39"},
+      "notes": ["복수전공과 같음 (연계·융합전공 포함)"],
+      "sources": [{"page": 34}, {"page": 99}]
+    },
+    {
+      "kind": "부전공",
+      "primary_min_credits": {},
+      "second_min_credits": {"TOTAL": "21"},
+      "notes": ["부·연계부전공 21학점 이상. 주전공 요건은 단일전공과 같음(편람에 변경 규정 없음)"],
+      "sources": [{"page": 101, "note": "차. 부·연계부전공 이수학점"}]
+    }
+  ],
+  "recognitions": [
+    {
+      "kind": "단과대학 내 타 학과 전공 → 전공선택",
+      "college": "인공지능융합대학",
+      "note": "소속 단과대학 타 학과에서 개설한 전공과목(필수·선택)은 모두 전공선택으로 인정",
+      "sources": [{"page": 9, "note": "마.3)자)"}, {"page": 31, "note": "마."}]
+    },
+    {
+      "kind": "동일계열 타 학과 과목 → 전공선택(학점 한도)",
+      "max_credits": "12",
+      "note": "2024학년도 입학자부터 동일계열(IT) 타 학과 전공과목 12학점까지 전공선택 인정, 초과분은 교양선택",
+      "sources": [{"page": 9, "note": "마.3)바), 마.3)가)"}]
+    },
+    {
+      "kind": "학과 지정 타 학과 과목 → 전공선택",
+      "dept_codes": ["3516"],
+      "note": "AI 마이크로디그리 심화 '인공지능활용', '고급인공지능활용'은 해당 과정 이수 시에만 인공지능데이터사이언스학과 전공선택",
+      "sources": [{"page": 9, "note": "마.3)아)"}]
+    }
+  ],
+  "certifications": ["영어졸업인증", "고전독서졸업인증", "소프트웨어코딩졸업인증"],
+  "certifications_required": 2,
+  "notes": [
+    "교양선택 1영역 필수이수학점 폐지(2025학년도 2학기부터)",
+    "기이수 과목의 이수구분은 성적표 표기를 따른다(타 학과 인정 시 이수구분이 전공선택으로 변경됨, p9)"
+  ],
+  "handbook_id": "HANDBOOK-2026-1",
+  "rule_version": "2026-12-09.1",
+  "verified_by": null,
+  "sources": [
+    {"page": 34, "note": "2026학년도 입학자 졸업 기준: 졸업이수학점 130, 졸업인증 2개"},
+    {"page": 37, "note": "단일전공 학과별 전공 이수학점: 인공지능데이터사이언스학과 12 9 9 15 24 36 60 75 130"},
+    {"page": 4, "note": "교양선택 1영역 필수이수학점 폐지"}
+  ]
+}

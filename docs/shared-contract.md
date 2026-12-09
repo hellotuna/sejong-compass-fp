@@ -26,6 +26,7 @@
 `schedule`(jsonb `[{"day":"MON","start":"16:30","end":"18:30"}]`), `schedule_raw`, `room`, `professor`, `notes`
 - 키: (term, course_code, dept_code, section). 분반 번호는 학과마다 따로 매겨진다.
 - 조회는 항상 `term = PLANNING_DATA_TERM`(2026-1) 필터.
+  예외: 1회성 초안 스크립트 `scripts/draft_major_required.py`는 전공필수 과목 초안을 위해 DB의 다른 학기(2025-W·2026-S·2026-2)도 읽는다(앱 기능은 항상 PLANNING_DATA_TERM).
 
 ### `course_prerequisites`
 `course_code`, `prereq_code`, `kind`(REQUIRED | RECOMMENDED), `source`
