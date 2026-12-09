@@ -7,11 +7,15 @@
 키 값은 `SecretStr`로 감싸 repr·에러 메시지에 노출되지 않게 한다.
 """
 
+import tomllib
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import Field, SecretStr, StringConstraints
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+LOCAL_SECRETS_PATH = Path(__file__).resolve().parents[1] / ".streamlit" / "secrets.toml"
 
 TERM_PATTERN = r"^\d{4}-(1|2|S|W)$"
 
@@ -56,3 +60,9 @@ class Settings(BaseSettings):
 def load_settings(secrets: Mapping[str, Any] | None = None) -> Settings:
     """환경변수와 (선택) secrets 매핑으로 Settings를 만든다."""
     return Settings(**dict(secrets or {}))
+
+
+def load_local_settings(path: Path = LOCAL_SECRETS_PATH) -> Settings:
+    """Streamlit 밖(스크립트·DB 테스트)용: 로컬 secrets.toml(있으면) + 환경변수."""
+    secrets = tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return load_settings(secrets)

@@ -14,6 +14,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel
 
 FP_PREFIX = "fp_"
+PAGE_SIZE = 1000
 
 # shared-contract.md §2와 일치해야 한다.
 COLUMNS: Mapping[str, tuple[str, ...]] = {
@@ -153,6 +154,24 @@ class Repo:
     def list_departments(self) -> list[Department]:
         resp = self._select("departments").order("name").execute()
         return [Department.model_validate(row) for row in resp.data]
+
+    def list_offerings(
+        self, term: str, columns: tuple[str, ...], page_size: int = PAGE_SIZE
+    ) -> list[dict[str, Any]]:
+        """해당 학기 개설강좌 전체를 id 순으로 나눠 받는다(PostgREST 응답 행 수 한도 대응)."""
+        rows: list[dict[str, Any]] = []
+        while True:
+            page = (
+                self._select("course_offerings", columns)
+                .eq("term", term)
+                .order("id")
+                .range(len(rows), len(rows) + page_size - 1)
+                .execute()
+                .data
+            )
+            if not page:
+                return rows
+            rows.extend(page)
 
     def fetch_sample(self, table: str, limit: int = 1) -> list[dict[str, Any]]:
         """계약 테스트용: 계약 컬럼 전체로 몇 행 조회."""

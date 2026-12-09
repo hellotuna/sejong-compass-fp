@@ -115,3 +115,17 @@ def test_list_departments는_계약_컬럼만_조회한다(client):
     client.table.assert_called_once_with("departments")
     client.table.return_value.select.assert_called_once_with("code,name,college")
     assert depts[0].name == "데이터사이언스학과"
+
+
+def test_list_offerings는_빈_페이지까지_나눠_받는다(client):
+    q = client.table.return_value.select.return_value.eq.return_value.order.return_value
+    pages = [[{"id": 1}, {"id": 2}], [{"id": 3}], []]
+    q.range.return_value.execute.side_effect = [MagicMock(data=p) for p in pages]
+
+    rows = Repo(client).list_offerings("2026-1", ("id", "dept_code"), page_size=2)
+
+    assert [r["id"] for r in rows] == [1, 2, 3]
+    client.table.return_value.select.assert_called_with("id,dept_code")
+    client.table.return_value.select.return_value.eq.assert_called_with("term", "2026-1")
+    # 서버가 page_size보다 적게 줘도 받은 행 수만큼 이어서 요청
+    assert [c.args for c in q.range.call_args_list] == [(0, 1), (2, 3), (3, 4)]

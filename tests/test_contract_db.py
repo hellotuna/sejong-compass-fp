@@ -4,25 +4,17 @@
 shared-contract.md §2의 테이블·컬럼이 모두 조회되는지 확인한다.
 """
 
-import tomllib
-from pathlib import Path
-
 import pytest
 
-from core.config import load_settings
+from core.config import load_local_settings
 from core.repo import COLUMNS, SHARED_READ_TABLES, Repo, create_repo
 
 pytestmark = pytest.mark.db
 
-SECRETS_PATH = Path(__file__).resolve().parents[1] / ".streamlit" / "secrets.toml"
-
 
 @pytest.fixture(scope="module")
 def settings():
-    secrets = {}
-    if SECRETS_PATH.exists():
-        secrets = tomllib.loads(SECRETS_PATH.read_text(encoding="utf-8"))
-    s = load_settings(secrets)
+    s = load_local_settings()
     if not s.has_supabase:
         pytest.skip("SUPABASE_URL / SUPABASE_SECRET_KEY 설정이 없다")
     return s
