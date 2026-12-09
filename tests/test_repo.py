@@ -129,3 +129,18 @@ def test_list_offerings는_빈_페이지까지_나눠_받는다(client):
     client.table.return_value.select.return_value.eq.assert_called_with("term", "2026-1")
     # 서버가 page_size보다 적게 줘도 받은 행 수만큼 이어서 요청
     assert [c.args for c in q.range.call_args_list] == [(0, 1), (2, 3), (3, 4)]
+
+
+def test_existing_course_codes는_나눠서_in_조회(client):
+    q = client.table.return_value.select.return_value.in_.return_value
+    q.execute.side_effect = [
+        MagicMock(data=[{"course_code": "000001"}]),
+        MagicMock(data=[{"course_code": "000003"}]),
+    ]
+    found = Repo(client).existing_course_codes(["000003", "000001", "000002", "000001"], chunk=2)
+    assert found == {"000001", "000003"}
+    calls = client.table.return_value.select.return_value.in_.call_args_list
+    assert [c.args for c in calls] == [
+        ("course_code", ["000001", "000002"]),
+        ("course_code", ["000003"]),
+    ]

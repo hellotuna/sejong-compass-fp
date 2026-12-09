@@ -8,7 +8,7 @@
 secret key는 RLS를 우회하는 전체 권한이므로 이 모듈의 검사가 기존 서비스를 지키는 장치다.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any, Protocol
 
 from pydantic import BaseModel
@@ -172,6 +172,16 @@ class Repo:
             if not page:
                 return rows
             rows.extend(page)
+
+    def existing_course_codes(self, codes: Iterable[str], chunk: int = 200) -> set[str]:
+        """주어진 학수번호 중 courses에 있는 것."""
+        wanted = sorted(set(codes))
+        found: set[str] = set()
+        for i in range(0, len(wanted), chunk):
+            part = wanted[i : i + chunk]
+            data = self._select("courses", ("course_code",)).in_("course_code", part).execute().data
+            found |= {row["course_code"] for row in data}
+        return found
 
     def fetch_sample(self, table: str, limit: int = 1) -> list[dict[str, Any]]:
         """계약 테스트용: 계약 컬럼 전체로 몇 행 조회."""
