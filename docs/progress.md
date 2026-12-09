@@ -25,7 +25,7 @@
 - 확정: Streamlit 단일 앱 / 로그인 없음(세션 상태) / 2026-1을 2027-1로 가정 / 전용 secret key + 기존 테이블 읽기 전용 + `fp_` 새 테이블
 
 ### 미결
-- D-1 LLM·임베딩·프레임워크, D-5 서비스 이름, D-6 배포 (decisions.md)
+- D-1 LLM·임베딩·프레임워크, D-5 서비스 이름 (decisions.md) — D-6은 "배포 안 함"으로 확정
 
 ### 다음 할 일
 1. Supabase 대시보드에서 이 서비스 전용 secret key 생성 → `.streamlit/secrets.toml`에 저장 (git 제외)

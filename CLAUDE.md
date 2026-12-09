@@ -20,7 +20,7 @@
 - DB: Supabase(Postgres + pgvector) — Compass와 같은 프로젝트. 접속은 **supabase-py + 이 서비스 전용 secret key**(`sb_secret_...`)
 - AI: LLM(tool-calling) + 임베딩 모델. 제공사·모델은 `docs/decisions.md` D-1에서 확정.
   모델명·가격·쿼터는 자주 바뀌므로 `core/config.py` 한 곳에서 관리하고 쓰기 전에 공식 문서로 확인
-- 배포: Streamlit Community Cloud 우선 (D-6)
+- 배포: **하지 않는다.** 로컬 실행(`uv run streamlit run app.py`)으로 시연·평가 (D-6)
 
 ## 디렉터리
 ```

@@ -83,6 +83,7 @@
 ## D-5 서비스 이름
 - 기획서 이름이 팀 프로젝트와 같은 "Sejong Compass". 발표·배포 URL에서 구분 이름 필요(현재 작업명 "Sejong Compass FP").
 
-## D-6 배포
-- 후보: Streamlit Community Cloud(무료, secrets 관리 제공, 공개 URL) / Docker로 Render 등.
-- 확인 필요: Community Cloud의 리소스 한도·수면 정책, 비공개 앱 가능 여부(공식 문서). M6 전 결정.
+## ~~D-6 배포~~ → 배포하지 않음 (2026-12-09 확정)
+- 결정: 공개 배포하지 않고 로컬 실행으로 시연·평가한다. secret key는 로컬 `.streamlit/secrets.toml`에만 둔다.
+- 영향: 공개 URL 남용 위험이 없어진다. `MAX_QUESTIONS_PER_SESSION`은 LLM 비용 상한으로 유지하고, `ACCESS_CODE`는 비워 둔다(꺼짐).
+- (이전 후보: Streamlit Community Cloud / Docker로 Render 등)
