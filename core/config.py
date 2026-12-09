@@ -1,0 +1,58 @@
+"""앱 설정.
+
+값을 읽는 순서: 환경변수 → `load_settings(secrets)`로 넘긴 값(Streamlit 실행 시 `st.secrets`).
+`core`는 streamlit을 import하지 않으므로 `app.py`가 `st.secrets.to_dict()`를 넘긴다.
+
+학기 형식이 잘못되면 `pydantic.ValidationError`로 시작을 실패시킨다.
+키 값은 `SecretStr`로 감싸 repr·에러 메시지에 노출되지 않게 한다.
+"""
+
+from collections.abc import Mapping
+from typing import Annotated, Any
+
+from pydantic import Field, SecretStr, StringConstraints
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+TERM_PATTERN = r"^\d{4}-(1|2|S|W)$"
+
+Term = Annotated[str, StringConstraints(pattern=TERM_PATTERN)]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(case_sensitive=True, extra="ignore")
+
+    SUPABASE_URL: str = ""
+    SUPABASE_SECRET_KEY: SecretStr = SecretStr("")
+
+    PLANNING_DATA_TERM: Term
+    PLANNING_DISPLAY_TERM: Term
+    HANDBOOK_DISPLAY_LABEL: str
+
+    MAX_QUESTIONS_PER_SESSION: int = Field(default=30, ge=1)
+    ACCESS_CODE: SecretStr = SecretStr("")
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        # 앞에 있을수록 우선. 환경변수가 secrets(init 값)보다 먼저.
+        # .env 파일은 읽지 않는다(루트 .env는 다른 저장소에서 복사된 파일).
+        return (env_settings, init_settings)
+
+    @property
+    def has_supabase(self) -> bool:
+        return bool(self.SUPABASE_URL and self.SUPABASE_SECRET_KEY.get_secret_value())
+
+    @property
+    def access_code_enabled(self) -> bool:
+        return bool(self.ACCESS_CODE.get_secret_value())
+
+
+def load_settings(secrets: Mapping[str, Any] | None = None) -> Settings:
+    """환경변수와 (선택) secrets 매핑으로 Settings를 만든다."""
+    return Settings(**dict(secrets or {}))
