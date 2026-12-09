@@ -5,6 +5,8 @@
 - 작업 단위 (브랜치 순서)
   1. ~~`feat/m1-offerings-check` — 2026-1 개설강좌 `dept_code` 점검~~ → 완료: 이상 없음. 결과·후속 사항은 shared-contract §3
   2. `feat/m1-profile-transcript` — `StudentProfile`·`TranscriptRow`, 성적 파서, 정보 입력 화면, 입력 전 이용 제한
+     → 구현 완료(테스트 114개). 샘플 성적표: 49과목·정규학기 7 → 4학년 제안, `교양` 8과목 경고.
+     지원 범위는 졸업요건 규칙(3번) 적재 전까지 비어 있어 확정은 불가, 미리보기는 가능
   3. `feat/m1-rules` — (인공지능)데이터사이언스학과 2026→2019 규칙 JSON(사람 검수), `fp_0002`, 적재
   4. `feat/m1-handbook` — 청킹(페이지 보존) → D-1 임베딩 비교 → `fp_0003` → 적재
   5. `feat/m1-course-embeddings` — 교과목 개요 임베딩
