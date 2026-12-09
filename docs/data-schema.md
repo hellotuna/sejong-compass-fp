@@ -10,6 +10,7 @@
 - 각 SQL 파일 끝에 공통 블록:
   ```sql
   alter table public.fp_x enable row level security;      -- 정책 없음 → anon·authenticated 거부
+  revoke all on public.fp_x from anon, authenticated;     -- public 기본 권한 회수 (이중 방어)
   grant select, insert, update, delete on public.fp_x to service_role;   -- Data API 노출 설정과 무관하게 명시
   insert into public.fp_schema_migrations (version, name) values ('fp_0002', '...');
   ```
