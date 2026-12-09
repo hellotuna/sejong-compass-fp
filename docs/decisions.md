@@ -52,6 +52,19 @@
 - 영향 범위: 전체. **기획서의 개발환경(FastAPI·React·TypeScript)과 달라지므로 최종 보고서에 변경 사유 기록**
 - 남는 위험: 공개 URL에서 누구나 LLM을 호출할 수 있다 → 세션당 질문 수 상한 + 선택적 접근 코드(`ACCESS_CODE`).
 
+## 2026-12-09 supabase-py 버전 하한 `>=2.34.1`
+- 결정: `pyproject.toml`에 `supabase>=2.34.1`(M0 시점 최신 안정판)을 둔다. 3.0 pre-release는 쓰지 않는다.
+- 근거: 2.34.1 소스(`supabase/_sync/client.py`)에 키를 JWT 형식으로 검사하는 코드가 없고, 키를 `apiKey` 헤더(와 `Authorization: Bearer`)로 보낸다.
+  릴리스 노트에서 `sb_secret_` 지원 시작 버전을 명시한 문구는 찾지 못해, 확인한 버전을 하한으로 삼았다.
+  실제 동작은 `uv run pytest -m db`로 확인한다.
+- 영향 범위: app
+
+## 2026-12-09 fp_ 테이블은 anon·authenticated 권한 회수
+- 결정: data-schema.md §0 공통 블록에 더해 `revoke all on public.fp_x from anon, authenticated;`를 둔다.
+- 이유: `public` 스키마의 기본 권한으로 새 테이블에 anon·authenticated grant가 붙는다. RLS(정책 없음)로 이미 막히지만 이중 방어.
+  기존 객체가 아니라 `fp_` 테이블에만 적용하므로 Compass에 영향 없음.
+- 영향 범위: data
+
 ---
 
 # 미결 사항 (M0에서 확정)

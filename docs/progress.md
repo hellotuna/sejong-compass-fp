@@ -1,5 +1,24 @@
 # 진행 상황
 
+## 2026-12-09 M0 기반 (브랜치 `feat/m0-skeleton`)
+### 완료
+- uv 프로젝트(Python 3.12): streamlit 1.68.0, supabase 2.34.1, pydantic 2.14.4, pydantic-settings 2.16.4, pandas 3.1.2, openpyxl 3.1.5 / dev: pytest 9.2.0, ruff 0.17.6
+- `core/config.py`: Settings — 환경변수 → `st.secrets` 순, 학기 형식 검증, 키는 `SecretStr`
+- `core/repo.py`: `READ_TABLES`·`WRITE_TABLES`·계약 컬럼 상수, 개인정보 테이블 차단, `select("*")` 금지, `count_offerings`, `list_departments`
+- `app.py` + `pages/` 3개: 사이드바 "다음 학기 개설강좌 N건", 동의 체크박스, 내 정보 지우기, 고지문
+- `sql/fp_0001_init.sql` (`fp_schema_migrations`), `sql/README.md` — **미적용**
+- 테스트: 단위 40개 통과, `-m db` 계약 테스트 7개 작성(미실행) / CI: `.github/workflows/ci.yml`
+- 스모크: Streamlit `AppTest`로 secrets 없이 3개 페이지 이동, 잘못된 학기 → 오류 표시 확인
+
+### 사람이 할 일
+1. `uv run pytest -m db` 실행 — 계약 컬럼 조회·2026-1 개설강좌 > 0 확인 (`sb_secret_` 키 동작 확인 겸)
+2. `uv run streamlit run app.py` → 사이드바 "2027-1 개설강좌 N건" 확인
+3. SQL Editor에서 `sql/fp_0001_init.sql` 적용 → `sql/README.md` 확인 쿼리
+4. GitHub 저장소 연결 후 push → CI 확인
+
+### 다음 할 일 (M1)
+- D-1 LLM·임베딩 확정, 성적 엑셀 파서, 졸업요건 JSON, 수강편람 청킹·임베딩, 2026-1 `dept_code` 누락 확인
+
 ## 2026-12-09 (착수)
 ### 완료
 - 기획서 확정, 설계 문서 작성: CLAUDE.md, architecture.md, shared-contract.md, data-schema.md, agent-spec.md, decisions.md
