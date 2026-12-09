@@ -13,6 +13,7 @@
 | 순서 | 파일 | 내용 | 적용일 |
 |---|---|---|---|
 | 1 | `fp_0001_init.sql` | `fp_schema_migrations` 생성 | 2026-12-09 |
+| 2 | `fp_0002_graduation_rules.sql` | `fp_graduation_rules` 생성 (졸업요건 규칙) | (적용 후 기입) |
 
 ## 적용 방법
 1. Supabase 대시보드 → SQL Editor → New query

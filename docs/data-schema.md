@@ -35,10 +35,11 @@ create table public.fp_graduation_rules (       -- 학과 × 입학년도 범위
   dept_code       text not null,                -- departments.code
   admission_from  int  not null,
   admission_to    int  not null,
-  rule            jsonb not null,               -- data/rules/*.json (형식 아래)
+  program_years   int  not null default 4,      -- 수업연한 (건축학 5)
+  rule            jsonb not null,               -- data/rules/*.json (형식: core/rules.py GraduationRule)
   source_pages    int[] not null,               -- 근거 수강편람 페이지
   handbook_id     text not null,                -- fp_handbook_documents.id
-  verified_by     text,                         -- 사람 검수 표시
+  verified_by     text not null,                -- 사람 검수 표시 (검수 전 규칙은 적재 안 함)
   rule_version    text not null,
   created_at      timestamptz not null default now()
 );

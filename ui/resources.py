@@ -4,11 +4,16 @@
 절대 이 캐시에 넣지 않고 st.session_state에만 둔다.
 """
 
+import logging
+
 import streamlit as st
 
 from core.config import Settings, load_settings
 from core.models import SupportScope
 from core.repo import Department, Repo, create_repo
+from core.rules import scope_from_rows
+
+log = logging.getLogger(__name__)
 
 
 def _read_secrets() -> dict:
@@ -40,6 +45,14 @@ def departments() -> list[Department]:
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
+def _rule_scope_rows() -> list[dict]:
+    return get_repo().list_rule_scope()
+
+
 def support_scope() -> SupportScope:
-    """지원 학과·입학년도. 졸업요건 규칙(fp_graduation_rules) 적재(M1-3) 전에는 비어 있다."""
-    return SupportScope()
+    """지원 학과·입학년도·수업연한 = 적재된 졸업요건 규칙(fp_graduation_rules). 조회 실패 시 빈 범위."""
+    try:
+        return scope_from_rows(_rule_scope_rows())
+    except Exception as e:  # 테이블 미적용·네트워크 — 화면에서 모든 학과가 '준비 중'으로 보인다
+        log.warning("졸업요건 규칙 조회 실패: %s", type(e).__name__)
+        return SupportScope()
