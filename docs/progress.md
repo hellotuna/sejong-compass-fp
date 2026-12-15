@@ -1,10 +1,17 @@
 # 진행 상황
 
-## 2026-12-16 M1-5 교과목 임베딩 (브랜치 `feat/m1-course-embeddings`, 진행 중)
-- 완료: 평가 질문 22개, `core/course_text.py`, `search_courses`, `fp_0004` 적용, 적재 스크립트
-- 적재: 1,101개 중 540개. Gemini 무료 등급 하루 1,000건 한도로 중단 → 한도가 풀린 뒤 아래 명령으로 이어서 실행
-  `uv run python -m scripts.load_course_embeddings --apply --eval`
-- 남은 일: 나머지 적재, 평가(Hit@10 80% 이상), 점검표 커밋, main 병합
+## 2026-12-16 M1-5 교과목 임베딩 (브랜치 `feat/m1-course-embeddings`)
+### 완료
+- 평가 질문 22개, `core/course_text.py`, `search_courses`, `fp_0004` 적용, 적재 스크립트
+- 2026-1 개설 과목 1,101개 모두 적재(과목명만 쓴 것 27개). DB 검색 평가 Hit@3·Hit@10 95%(기준 80%), Hit@1 77% — `docs/reports/course-embeddings-2026-1.md`
+- 단위 테스트 241개, 교과목 DB 테스트 2개 통과
+
+### 알려진 한계 (M4에서 고려)
+- "운동"처럼 넓은 말은 무용 과목이 위로 오고 골프·스쿼시가 10위 밖이다(c03)
+- 관련 과목이 적은 주제는 2위부터 무관한 과목이 섞인다(예: 해킹 → 약초학). 유사도 하한과 이수구분 필터가 필요하다
+
+### 다음 할 일
+- main 병합 → M2 학사규정 질의응답(LLM 모델·무료 한도 확인부터)
 
 ## 2026-12-16 M1-4 수강편람 검색 (브랜치 `feat/m1-handbook`)
 ### 완료
