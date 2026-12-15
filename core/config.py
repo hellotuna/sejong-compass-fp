@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: SecretStr = SecretStr("")
     EMBEDDING_MODEL: str = "gemini-embedding-2"
     EMBEDDING_DIM: int = Field(default=1536, ge=128, le=3072)
+    # 답변 생성: 한도 초과·오류면 FALLBACK, 그것도 안 되면 템플릿 답변 (decisions 2026-12-16)
+    LLM_MODEL: str = "gemini-3.8-flash"
+    LLM_FALLBACK_MODEL: str = "gemini-3.5-flash-lite"
 
     @classmethod
     def settings_customise_sources(

@@ -266,6 +266,26 @@ class Repo:
             )
         return rows
 
+    def list_prerequisites(self, page_size: int = PAGE_SIZE) -> dict[str, list[str]]:
+        """학수번호 → 필수 선수과목 학수번호."""
+        out: dict[str, list[str]] = {}
+        n = 0
+        while True:
+            page = (
+                self._select("course_prerequisites", ("course_code", "prereq_code"))
+                .eq("kind", "REQUIRED")
+                .order("course_code")
+                .order("prereq_code")
+                .range(n, n + page_size - 1)
+                .execute()
+                .data
+            )
+            if not page:
+                return out
+            n += len(page)
+            for row in page:
+                out.setdefault(row["course_code"], []).append(row["prereq_code"])
+
     # --- fp_graduation_rules ---
     def list_rule_scope(self) -> list[dict[str, Any]]:
         """지원 범위 계산용 (rule 본문 없이)."""
