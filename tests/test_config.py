@@ -45,3 +45,17 @@ def test_키_값이_repr에_나오지_않는다(clean_env, base_secrets):
 def test_supabase_값이_없으면_has_supabase는_False(clean_env, base_secrets):
     s = load_settings({**base_secrets, "SUPABASE_SECRET_KEY": ""})
     assert not s.has_supabase
+
+
+def test_gemini_키는_repr에_나오지_않고_기본_임베딩_설정이_있다(clean_env, base_secrets):
+    s = load_settings({**base_secrets, "GEMINI_API_KEY": "gemini-test-not-a-real-key"})
+    assert s.has_gemini
+    assert "gemini-test" not in repr(s)
+    assert (s.EMBEDDING_MODEL, s.EMBEDDING_DIM) == ("gemini-embedding-2", 1536)
+    assert not load_settings(base_secrets).has_gemini
+
+
+@pytest.mark.parametrize("dim", [64, 4096])
+def test_임베딩_차원은_128에서_3072_사이(clean_env, base_secrets, dim):
+    with pytest.raises(ValidationError):
+        load_settings({**base_secrets, "EMBEDDING_DIM": dim})

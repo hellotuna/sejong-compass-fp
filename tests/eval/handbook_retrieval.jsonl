@@ -1,0 +1,36 @@
+{"id": "q01", "question": "1학기 중간고사 기간이 언제야?", "gold_pages": [3], "must_contain": ["21(화) - 27(월) | 1학기 중간고사"], "tags": ["table", "calendar"]}
+{"id": "q02", "question": "여름 계절학기 수강신청은 언제 해?", "gold_pages": [3], "must_contain": ["하계 계절학기 수강신청"], "tags": ["table", "calendar", "colloquial"]}
+{"id": "q03", "question": "3학년 수강신청 날짜 알려줘", "gold_pages": [5], "must_contain": ["3학년(5~6학기 등록 예정자)"], "tags": ["table"]}
+{"id": "q04", "question": "관심과목 담을 때 시간 겹치는 과목도 담을 수 있어?", "gold_pages": [5], "must_contain": ["강의시간 중복에 상관없이"], "tags": ["colloquial"]}
+{"id": "q05", "question": "한 학기에 최대 몇 학점까지 신청할 수 있어?", "gold_pages": [6], "must_contain": ["18학점까지 할 수 있다"], "tags": []}
+{"id": "q06", "question": "지난 학기 성적 잘 받으면 학점 더 들을 수 있어?", "gold_pages": [6], "must_contain": ["21학점까지 신청할 수 있다"], "tags": ["colloquial"]}
+{"id": "q07", "question": "이번 학기에 학점 덜 들으면 남은 학점을 다음 학기로 넘길 수 있어?", "gold_pages": [6], "must_contain": ["2학점 범위 내에서 다음 학기로 이월"], "tags": ["colloquial"]}
+{"id": "q08", "question": "교양선택은 몇 명 안 되면 폐강돼?", "gold_pages": [7], "must_contain": ["| 교양선택 | 20명 미만 |"], "tags": ["table", "colloquial"]}
+{"id": "q09", "question": "수강 철회는 언제 할 수 있어?", "gold_pages": [7], "must_contain": ["개강 4주차"], "tags": []}
+{"id": "q10", "question": "다른 과 전공 수업 들으면 우리 과 전공으로 인정돼?", "gold_pages": [9], "must_contain": ["소속 학과 전공선택 과목으로 인정"], "tags": ["colloquial"]}
+{"id": "q11", "question": "75분 수업은 어떻게 진행돼?", "gold_pages": [14], "must_contain": ["75분 2회로 나누어 진행"], "tags": []}
+{"id": "q12", "question": "강의실에 '센'이라고 쓰여 있으면 어느 건물이야?", "gold_pages": [14], "must_contain": ["센:대양AI센터"], "tags": ["table", "colloquial"]}
+{"id": "q13", "question": "학사경고 받으면 다음 학기 수강신청 학점이 줄어?", "gold_pages": [14], "must_contain": ["15학점 이내로 제한"], "tags": ["colloquial"]}
+{"id": "q14", "question": "23학번인데 토익 몇 점 넘어야 영어졸업인증 돼?", "gold_pages": [15], "must_contain": ["| TOEIC | 700점 이상 | 800점 이상 |"], "tags": ["table"]}
+{"id": "q15", "question": "편입생도 졸업인증 받아야 돼?", "gold_pages": [15], "must_contain": ["편입생", "졸업인증제 면제"], "tags": ["colloquial"]}
+{"id": "q16", "question": "세종사회봉사 들으면 봉사를 몇 시간 해야 돼?", "gold_pages": [21], "must_contain": ["30시간 이상 봉사활동"], "tags": []}
+{"id": "q17", "question": "다른 학교 K-MOOC 들으면 학점 인정돼?", "gold_pages": [25], "must_contain": ["졸업까지 최대 6학점"], "tags": []}
+{"id": "q18", "question": "현장실습으로 학점을 최대 몇 학점까지 받을 수 있어?", "gold_pages": [25], "must_contain": ["최대 18학점까지 신청 가능"], "tags": []}
+{"id": "q19", "question": "결석 몇 번 하면 F 맞아?", "gold_pages": [32], "must_contain": ["1/4 이상을 결석한 경우 FA"], "tags": ["colloquial"]}
+{"id": "q20", "question": "재수강은 성적이 몇 이하여야 할 수 있어?", "gold_pages": [33], "must_contain": ["C+ 이하인 동일과목"], "tags": []}
+{"id": "q21", "question": "재수강하면 A+ 받을 수 있어?", "gold_pages": [33], "must_contain": ["A0를 초과할 수 없다"], "tags": ["colloquial"]}
+{"id": "q22", "question": "English Writing 1이랑 같은 과목으로 인정되는 옛날 과목이 뭐야?", "gold_pages": [33], "must_contain": ["| English Writing 1 | English Composition 3 |"], "tags": ["table"]}
+{"id": "q23", "question": "26학번 교양 공통필수 과목 뭐 들어야 해?", "gold_pages": [34], "must_contain": ["세종인을위한진로설계, 세종인을위한전공탐색"], "tags": ["table"]}
+{"id": "q24", "question": "균형교양은 몇 학점 들어야 돼?", "gold_pages": [34, 35], "must_contain": ["다른 3개 영역에서 9학점"], "tags": []}
+{"id": "q25", "question": "26학번 컴퓨터공학과는 전공필수 몇 학점 들어야 해?", "gold_pages": [37], "must_contain": ["| 인공지능융합대학 | 컴퓨터공학과 | 12 | 9 | 9 | 15 | 21 |"], "tags": ["table"]}
+{"id": "q26", "question": "자유전공학부는 전공을 언제 정해?", "gold_pages": [71], "must_contain": ["1학년 말에"], "tags": []}
+{"id": "q27", "question": "마이크로디그리 과목 다 들으면 이수 신청은 어디서 해?", "gold_pages": [73], "must_contain": ["두드림 시스템에서 이수 신청"], "tags": ["colloquial"]}
+{"id": "q28", "question": "인공지능데이터사이언스학과 AI 마이크로디그리는 몇 학점이야?", "gold_pages": [81], "must_contain": ["인공지능데이터사이언스 AI연계 마이크로디그리 | 12"], "tags": ["table"]}
+{"id": "q29", "question": "복수전공은 아무 학과나 신청할 수 있어?", "gold_pages": [99], "must_contain": ["신청불가학과"], "tags": ["colloquial"]}
+{"id": "q30", "question": "교직 이수하려면 언제 신청해?", "gold_pages": [103], "must_contain": ["2학년 1학기 중 정해진 기간"], "tags": []}
+{"id": "q31", "question": "공학인증 안 하면 졸업 못 해?", "gold_pages": [112], "must_contain": ["반드시 이수해야 졸업이 가능"], "tags": ["colloquial"]}
+{"id": "q32", "question": "AI반도체 연계융합전공은 몇 학점 들어야 돼?", "gold_pages": [113], "must_contain": ["39학점 (전필 15학점 + 전선 24학점)"], "tags": []}
+{"id": "q33", "question": "다른 대학이랑 학점교류 하려면 평점이 몇 이상이어야 돼?", "gold_pages": [132], "must_contain": ["B0(3.0) 이상"], "tags": []}
+{"id": "q34", "question": "인공지능데이터사이언스학과 사무실 전화번호 알려줘", "gold_pages": [147], "must_contain": ["| 인공지능데이터사이언스 | 6935-2544"], "tags": ["table"]}
+{"id": "q35", "question": "수업 안 들어가도 신청만 해 두면 괜찮아?", "gold_pages": [6], "must_contain": ["수강하지 않을 경우 그 과목의 성적은"], "tags": ["colloquial"]}
+{"id": "q36", "question": "외국인 학생은 균형교양 안 들어도 돼?", "gold_pages": [35], "must_contain": ["균형교양 과목을 이수하지 않아도 된다"], "tags": []}

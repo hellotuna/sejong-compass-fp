@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     MAX_QUESTIONS_PER_SESSION: int = Field(default=30, ge=1)
     ACCESS_CODE: SecretStr = SecretStr("")
 
+    # Gemini (D-1): 임베딩. 모델·차원을 바꾸면 수강편람·교과목 임베딩을 다시 만들어야 한다.
+    GEMINI_API_KEY: SecretStr = SecretStr("")
+    EMBEDDING_MODEL: str = "gemini-embedding-2"
+    EMBEDDING_DIM: int = Field(default=1536, ge=128, le=3072)
+
     @classmethod
     def settings_customise_sources(
         cls,
@@ -51,6 +56,10 @@ class Settings(BaseSettings):
     @property
     def has_supabase(self) -> bool:
         return bool(self.SUPABASE_URL and self.SUPABASE_SECRET_KEY.get_secret_value())
+
+    @property
+    def has_gemini(self) -> bool:
+        return bool(self.GEMINI_API_KEY.get_secret_value())
 
     @property
     def access_code_enabled(self) -> bool:

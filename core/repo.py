@@ -82,8 +82,35 @@ FP_COLUMNS: Mapping[str, tuple[str, ...]] = {
         "rule_version",
         "created_at",
     ),
+    "fp_handbook_documents": (
+        "id",
+        "term",
+        "title",
+        "file_name",
+        "file_sha256",
+        "page_count",
+        "published_url",
+        "ingested_at",
+    ),
+    "fp_handbook_chunks": (
+        "id",
+        "handbook_id",
+        "page_start",
+        "page_end",
+        "section_path",
+        "kind",
+        "content",
+        "embedding",
+        "embed_model",
+        "created_at",
+    ),
 }
 COLUMNS: Mapping[str, tuple[str, ...]] = {**SHARED_COLUMNS, **FP_COLUMNS}
+
+# 이 서비스가 만든 fp_ 함수 중 rpc()로 부를 수 있는 것 (sql/)
+RPC_FUNCTIONS: frozenset[str] = frozenset({"fp_match_handbook_chunks"})
+VECTOR_DIM = 1536  # sql/fp_0003의 public.vector(1536)과 같아야 한다 (설정 EMBEDDING_DIM)
+WRITE_BATCH = 50  # 임베딩 행(1536차원 ≈ 15KB)을 한 요청에 보내는 수
 
 # 기존(Compass) 테이블 중 읽기 허용
 SHARED_READ_TABLES: frozenset[str] = frozenset(SHARED_COLUMNS)
@@ -98,7 +125,7 @@ PRIVATE_PREFIXES: tuple[str, ...] = ("user_", "auth.")
 
 
 class ForbiddenTableError(PermissionError):
-    """허용 목록 밖 테이블 접근 또는 fp_가 아닌 테이블 쓰기."""
+    """허용 목록 밖 테이블 접근, fp_가 아닌 테이블 쓰기, 허용 목록 밖 함수 호출."""
 
 
 class Department(BaseModel):
@@ -111,6 +138,8 @@ class SupabaseLike(Protocol):
     """테스트에서 mock으로 대체할 수 있게 쓰는 부분만 정의."""
 
     def table(self, table_name: str) -> Any: ...
+
+    def rpc(self, fn: str, params: dict[str, Any] | None = None) -> Any: ...
 
 
 def _is_private(table: str) -> bool:
@@ -129,6 +158,16 @@ def check_write(table: str) -> None:
         raise ForbiddenTableError(f"기존 테이블은 쓰지 않는다(fp_ 테이블만 쓰기 가능): {table}")
     if table not in WRITE_TABLES:
         raise ForbiddenTableError(f"쓰기 허용 목록에 없는 테이블: {table}")
+
+
+def check_rpc(fn: str) -> None:
+    if not fn.startswith(FP_PREFIX) or fn not in RPC_FUNCTIONS:
+        raise ForbiddenTableError(f"호출 허용 목록에 없는 함수: {fn}")
+
+
+def _check_row_columns(table: str, rows: Iterable[Mapping[str, Any]]) -> None:
+    if unknown := {k for r in rows for k in r} - set(COLUMNS[table]):
+        raise ValueError(f"{table}에 없는 컬럼: {sorted(unknown)}")
 
 
 def _columns(table: str, columns: tuple[str, ...] | None = None) -> str:
@@ -156,6 +195,10 @@ class Repo:
     def _writer(self, table: str) -> Any:
         check_write(table)
         return self._client.table(table)
+
+    def _rpc(self, fn: str, params: dict[str, Any]) -> Any:
+        check_rpc(fn)
+        return self._client.rpc(fn, params)
 
     # --- 조회 ---
     def count_offerings(self, term: str) -> int:
@@ -236,10 +279,73 @@ class Repo:
     def upsert_rules(self, rows: list[dict[str, Any]]) -> int:
         if not rows:
             return 0
-        if unknown := {k for r in rows for k in r} - set(COLUMNS["fp_graduation_rules"]):
-            raise ValueError(f"fp_graduation_rules에 없는 컬럼: {sorted(unknown)}")
+        _check_row_columns("fp_graduation_rules", rows)
         self._writer("fp_graduation_rules").upsert(rows, on_conflict="id").execute()
         return len(rows)
+
+    # --- fp_handbook_* (수강편람 RAG) ---
+    def upsert_handbook_document(self, row: dict[str, Any]) -> None:
+        _check_row_columns("fp_handbook_documents", [row])
+        self._writer("fp_handbook_documents").upsert(row, on_conflict="id").execute()
+
+    def handbook_chunk_ids(self, handbook_id: str, page_size: int = PAGE_SIZE) -> set[str]:
+        ids: list[str] = []
+        while True:
+            page = (
+                self._select("fp_handbook_chunks", ("id",))
+                .eq("handbook_id", handbook_id)
+                .order("id")
+                .range(len(ids), len(ids) + page_size - 1)
+                .execute()
+                .data
+            )
+            if not page:
+                return set(ids)
+            ids += [row["id"] for row in page]
+
+    def replace_handbook_chunks(
+        self, handbook_id: str, rows: list[dict[str, Any]], batch_size: int = WRITE_BATCH
+    ) -> tuple[int, int]:
+        """문서의 청크를 rows로 바꾼다: id로 upsert한 뒤 rows에 없는 옛 청크를 지운다.
+
+        돌려주는 값: (upsert한 행 수, 지운 행 수). 중간에 실패해도 검색이 빈 결과가 되지 않게
+        지우기를 마지막에 한다.
+        """
+        if not rows:
+            raise ValueError("빈 청크 목록으로 바꾸지 않는다")
+        if others := {r.get("handbook_id") for r in rows} - {handbook_id}:
+            raise ValueError(f"다른 문서의 청크가 섞여 있다: {sorted(map(str, others))}")
+        _check_row_columns("fp_handbook_chunks", rows)
+        for i in range(0, len(rows), batch_size):
+            batch = rows[i : i + batch_size]
+            self._writer("fp_handbook_chunks").upsert(batch, on_conflict="id").execute()
+        stale = sorted(self.handbook_chunk_ids(handbook_id) - {r["id"] for r in rows})
+        for i in range(0, len(stale), batch_size):
+            self._writer("fp_handbook_chunks").delete().in_(
+                "id", stale[i : i + batch_size]
+            ).execute()
+        return len(rows), len(stale)
+
+    def count_handbook_chunks(self, handbook_id: str, embed_model: str) -> int:
+        resp = (
+            self._select("fp_handbook_chunks", ("id",), count="exact", head=True)
+            .eq("handbook_id", handbook_id)
+            .eq("embed_model", embed_model)
+            .execute()
+        )
+        return int(resp.count or 0)
+
+    def match_handbook_chunks(
+        self, embedding: list[float], *, handbook_id: str, embed_model: str, k: int
+    ) -> list[dict[str, Any]]:
+        """질문 임베딩과 가까운 청크 k개 (fp_match_handbook_chunks, 같은 임베딩 모델 청크만)."""
+        params = {
+            "query_embedding": embedding,
+            "match_count": k,
+            "doc_id": handbook_id,
+            "model": embed_model,
+        }
+        return list(self._rpc("fp_match_handbook_chunks", params).execute().data)
 
     def fetch_sample(self, table: str, limit: int = 1) -> list[dict[str, Any]]:
         """계약 테스트용: 계약 컬럼 전체로 몇 행 조회."""
