@@ -1,7 +1,7 @@
 """질문 1개 → 답변 1개.
 
-도구 선택을 LLM에 맡기지 않는다. 코드가 질문 임베딩 1건으로 수강편람과 추천 후보를 함께 검색하고,
-LLM은 한 번만 불러 설명하게 한다(무료 한도 절약, decisions 2026-12-16 "시연 범위").
+`answer_question`은 LangGraph Agent(`core/agent/graph.py`)를 먼저 쓰고, 모델이 계속 실패하면
+`answer_single_call`로 넘어간다. 단일 호출 방식은 도구 선택 없이 코드가 자료를 모두 준비하고 LLM을 한 번만 부른다.
 LLM 결과는 코드가 검증한다: 과목은 후보 안에서만, 인용은 청크 본문에 실제로 있는 문장만,
 숫자는 넘겨준 자료에 있는 값만. 통과하지 못하면 다음 모델, 그다음은 템플릿 답변이다.
 """
@@ -9,7 +9,7 @@ LLM 결과는 코드가 검증한다: 과목은 후보 안에서만, 인용은 �
 import logging
 import re
 import time
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -36,6 +36,7 @@ PROMPT_CANDIDATES = 12
 MIN_QUOTE_CHARS = 10
 RETRY_WAIT_SEC = 2.0  # 같은 모델을 다시 부르기 전 대기(부른 횟수만큼 길어진다)
 TEMPLATE = "template"
+NOT_USED = "조회하지 않음 또는 결과 없음"
 
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _RECOMMEND_WORDS = ("추천", "들을까", "들으면", "뭐 들", "무슨 과목", "어떤 과목", "어떤 수업")
@@ -60,6 +61,10 @@ class Answer(BaseModel):
     text: str
     cards: list[CourseCard] = Field(default_factory=list)
     citations: list[Citation] = Field(default_factory=list)
+    missing_evidence: bool = False  # 규정 근거를 찾지 못한 답변
+    tools: list[str] = Field(
+        default_factory=list
+    )  # Agent가 부른 도구(화면 표시용). 단일 호출이면 빈 목록
     model: str  # 답변을 만든 모델 이름 또는 'template'
     prompt_version: str = PROMPT_VERSION
     failures: list[str] = Field(default_factory=list)  # 실패한 모델과 이유 (키·요청 내용 없음)
@@ -74,7 +79,7 @@ class InvalidAnswer(ValueError):
     pass
 
 
-class _QueryCache:
+class QueryCache:
     """같은 질문의 임베딩을 한 번만 부른다(수강편람·과목 검색이 함께 쓴다)."""
 
     def __init__(self, embedder: Embedder):
@@ -101,10 +106,21 @@ def guess_intent(question: str) -> Intent:
     return Intent.REGULATION
 
 
+def student_section(profile: StudentProfile, dept_name: str, display_term: str) -> str:
+    return (
+        f"[학생]\n{dept_name}, {profile.admission_year}학년도 입학({profile.admission_type.value}), "
+        f"다음 학기({display_term}) {profile.next_term_grade}학년"
+    )
+
+
+def history_section(history: Sequence[Turn]) -> str:
+    return "[이전 대화]\n" + "\n".join(f"학생: {t.question}\n상담: {t.answer}" for t in history)
+
+
 def build_prompt(
     question: str,
     profile: StudentProfile,
-    progress: Progress,
+    progress: Progress | None,
     candidates: Sequence[Candidate],
     hits: Sequence[HandbookHit],
     history: Sequence[Turn],
@@ -121,16 +137,14 @@ def build_prompt(
         for i, c in enumerate(candidates, 1)
     ]
     chunks = [f"<청크 id={h.id} 쪽={h.page_start}>\n{h.content}\n</청크>" for h in hits]
-    turns = [f"학생: {t.question}\n상담: {t.answer}" for t in history]
     parts = [
-        f"[학생]\n{dept_name}, {profile.admission_year}학년도 입학({profile.admission_type.value}), "
-        f"다음 학기({display_term}) {profile.next_term_grade}학년",
-        "[학업현황]\n" + "\n".join(summary_lines(progress)),
-        "[추천 후보] (우선순위 순)\n" + ("\n".join(cand_lines) or "없음"),
-        "[수강편람]\n" + ("\n".join(chunks) or "검색 결과 없음"),
+        student_section(profile, dept_name, display_term),
+        "[학업현황]\n" + ("\n".join(summary_lines(progress)) if progress else NOT_USED),
+        "[추천 후보] (우선순위 순)\n" + ("\n".join(cand_lines) or NOT_USED),
+        "[수강편람]\n" + ("\n".join(chunks) or NOT_USED),
     ]
-    if turns:
-        parts.append("[이전 대화]\n" + "\n".join(turns))
+    if history:
+        parts.append(history_section(history))
     parts.append(f"[학생 질문]\n{question}")
     return "\n\n".join(parts)
 
@@ -178,7 +192,9 @@ def validate(
         raise InvalidAnswer(f"자료에 없는 숫자 {len(unknown)}개")
     cards: list[CourseCard] = []
     citations: list[Citation] = []
-    if raw.intent is Intent.RECOMMEND:
+    text = raw.answer
+    missing = False
+    if raw.intent in (Intent.RECOMMEND, Intent.MIXED):
         reasons = {r.course_code.strip(): r.reason for r in raw.recommendations}
         chosen = [c for c in candidates if c.course_code in reasons]  # 코드가 정한 순서
         cards = [
@@ -190,16 +206,23 @@ def validate(
             )
             for c in make_plan(chosen)
         ]
-        if candidates and not cards:
+        if not cards and (raw.recommendations or (raw.intent is Intent.RECOMMEND and candidates)):
             raise InvalidAnswer("후보에 없는 과목만 추천")
-    elif raw.intent is Intent.REGULATION:
+    if raw.intent in (Intent.REGULATION, Intent.MIXED):
         citations = check_citations(raw, hits)
         if raw.citations and not citations:
             raise InvalidAnswer("수강편람에 없는 인용")
         if not citations:
             # 근거 없는 규정 답변은 내보내지 않는다
-            return Answer(intent=raw.intent, text=NO_EVIDENCE, model="")
-    return Answer(intent=raw.intent, text=raw.answer, cards=cards, citations=citations, model="")
+            text, missing = NO_EVIDENCE, True
+    return Answer(
+        intent=raw.intent,
+        text=text,
+        cards=cards,
+        citations=citations,
+        missing_evidence=missing,
+        model="",
+    )
 
 
 NO_EVIDENCE = (
@@ -248,6 +271,55 @@ def template_answer(
 def answer_question(
     question: str,
     *,
+    selector: Any | None = None,
+    on_step: Callable[[str], None] | None = None,
+    **kw: Any,
+) -> Answer:
+    """Agent → 단일 호출 → 템플릿 순서로 답한다. 나머지 인자는 `answer_single_call`과 같다."""
+    from core.agent.graph import AgentError, run_agent
+    from core.agent.tools import Toolbox
+
+    question = question.strip()[:MAX_QUESTION_CHARS]
+    embedder, llm, models = kw["embedder"], kw["llm"], kw["models"]
+    if embedder is not None:
+        embedder = kw["embedder"] = QueryCache(embedder)  # 두 방식이 질문 임베딩을 함께 쓴다
+    if selector is None or llm is None:
+        return answer_single_call(question, **kw)
+    toolbox = Toolbox(
+        progress=kw["progress"],
+        candidates=kw["candidates"],
+        index=kw["index"],
+        embedder=embedder,
+        handbook_id=kw["handbook_id"],
+    )
+    try:
+        return run_agent(
+            question,
+            toolbox=toolbox,
+            selector=selector,
+            llm=llm,
+            models=models,
+            profile=kw["profile"],
+            dept_name=kw["dept_name"],
+            display_term=kw["display_term"],
+            history=kw.get("history", ()),
+            on_step=on_step,
+        )
+    except AgentError as e:
+        failures = e.failures
+    except Exception as e:  # 그래프 자체 오류도 상담을 멈추지 않는다
+        log.warning("Agent 오류: %s", type(e).__name__)
+        failures = [f"Agent: {type(e).__name__}"]
+    if on_step:
+        on_step("↩️ 단일 호출 방식으로 다시 시도")
+    kw["models"] = models[1:3] or models
+    result = answer_single_call(question, **kw)
+    return result.model_copy(update={"failures": failures + result.failures})
+
+
+def answer_single_call(
+    question: str,
+    *,
     profile: StudentProfile,
     progress: Progress,
     candidates: Sequence[Candidate],
@@ -266,7 +338,7 @@ def answer_question(
     hits: list[HandbookHit] = []
     matches: list[CourseMatch] = []
     if embedder is not None:
-        query = _QueryCache(embedder)
+        query = embedder if isinstance(embedder, QueryCache) else QueryCache(embedder)
         try:
             hits = search_handbook(index, query, question, handbook_id=handbook_id, k=HANDBOOK_K)
             codes = [c.course_code for c in candidates]
