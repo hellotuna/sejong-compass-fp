@@ -9,6 +9,7 @@ from core.config import load_settings
 from core.models import ParseResult, StudentProfile, StudentType, SupportScope
 from core.repo import Department
 from core.transcript import parse
+from tests.test_recommend import NAMES, OFFERINGS, elective_rule
 from tests.xlsx_factory import make_row, make_xlsx
 from ui import resources
 
@@ -27,6 +28,12 @@ def fake_resources(monkeypatch, clean_env, base_secrets):
     monkeypatch.setattr(
         resources, "support_scope", lambda: SupportScope(years_by_dept={"3516": [2025, 2026]})
     )
+    rule = elective_rule()
+    monkeypatch.setattr(resources, "graduation_rule", lambda dept, year: rule)
+    monkeypatch.setattr(resources, "offering_data", lambda term: (OFFERINGS, NAMES, {}, {}))
+    monkeypatch.setattr(resources, "get_repo", lambda: None)
+    monkeypatch.setattr(resources, "get_embedder", lambda: None)  # Gemini를 부르지 않는다
+    monkeypatch.setattr(resources, "get_answer_model", lambda: None)
 
 
 def run(page: str | None = None, **session) -> AppTest:
@@ -60,6 +67,7 @@ def test_확정_전에는_분석_화면을_막는다(page):
 @pytest.mark.parametrize("page", ["pages/progress.py", "pages/chat.py"])
 def test_확정_후에는_분석_화면을_연다(page):
     at = run(page, **confirmed_state())
+    assert not at.exception
     assert not any("먼저 **정보 입력**" in i.value for i in at.info)
 
 
@@ -106,3 +114,23 @@ def test_수정_후_다시_확정하면_프로필이_바뀐다():
     assert not at.exception
     assert at.session_state["profile"].admission_year == 2026
     assert any("확정된 정보" in s.value for s in at.success)
+
+
+def test_학업현황은_남은_학점과_미이수_필수를_보여_준다():
+    at = run("pages/progress.py", **confirmed_state())
+    assert {m.label: m.value for m in at.metric}["남은 학점"] == "127"
+    assert any("균형교양" in m.value for m in at.markdown)
+
+
+def test_상담은_예시_질문으로_추천_카드를_보여_주고_기록을_남긴다():
+    at = run("pages/chat.py", **confirmed_state())
+    next(b for b in at.button if b.label.startswith("AI 쪽에")).click().run()
+    assert not at.exception
+    assert any("전선A" in m.value for m in at.markdown)
+    assert len(at.session_state["messages"]) == 1
+
+
+def test_질문_한도를_넘으면_입력을_막는다():
+    at = run("pages/chat.py", **confirmed_state(), question_count=30)
+    assert at.chat_input[0].disabled
+    assert any("모두 썼습니다" in w.value for w in at.warning)
