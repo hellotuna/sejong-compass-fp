@@ -15,6 +15,7 @@
 | 1 | `fp_0001_init.sql` | `fp_schema_migrations` 생성 | 2026-12-09 |
 | 2 | `fp_0002_graduation_rules.sql` | `fp_graduation_rules` 생성 (졸업요건 규칙) | 2026-12-10 |
 | 3 | `fp_0003_handbook.sql` | `fp_handbook_documents`·`fp_handbook_chunks`(임베딩) 생성, 검색 함수 `fp_match_handbook_chunks` | 2026-12-16 |
+| 4 | `fp_0004_course_embeddings.sql` | `fp_course_embeddings` 생성, 검색 함수 `fp_match_courses` | 2026-12-16 |
 
 ## 적용 방법
 1. Supabase 대시보드 → SQL Editor → New query
