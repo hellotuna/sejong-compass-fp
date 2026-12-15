@@ -1,5 +1,15 @@
 # 진행 상황
 
+## 2026-12-16 LangGraph Agent (브랜치 `feat/langgraph-agent`)
+### 완료
+- `core/agent/graph.py`·`tools.py`: 도구 선택 → 실행 → 답변 → 검증, 근거가 없으면 검색어를 바꿔 재검색, 실패하면 단일 호출로 전환
+- 상담 화면: 도구를 고르는 과정을 실시간으로 표시, 답변 아래에 사용한 도구 표시, 복합 질문 예시 버튼 추가
+- 단위 테스트 273개 통과. 실제 Gemini로 추천·규정·복합 질문, 브라우저로 복합·규정 질문 확인(`gemini-3.5-flash-lite`)
+
+### 알려진 한계
+- `gemini-3.8-flash`는 종일 503이어서 이 모델의 Agent 동작은 확인하지 못했다. 촬영은 `LLM_MODEL=gemini-3.5-flash-lite`로 실행한다(`docs/demo-script.md`)
+- 재검색 경로는 가짜 모델 테스트로만 확인했다
+
 ## 2026-12-16 시연판 완성 (브랜치 `feat/demo`)
 ### 완료
 - 학업현황: `core/progress.py`, `pages/progress.py` — 구분별 학점, 미이수 필수과목, 균형교양 영역, 재수강 후보

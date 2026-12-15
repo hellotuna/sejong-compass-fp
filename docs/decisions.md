@@ -191,6 +191,17 @@
 - 시연은 가상 성적표로 한다(2026-12-10 "무료 등급 사용"의 남는 위험).
 - 영향 범위: app / agent
 
+## 2026-12-16 LangGraph Agent 적용
+- 결정: 기획서대로 LLM이 도구를 고르는 Agent를 LangGraph로 구현한다(사용자 승인). 같은 날 "시연 범위 축소"의 단일 호출 방식은 예비 경로로 남긴다.
+  - 흐름: 도구 선택(LLM) → 도구 실행(`ToolNode`) → 답변(LLM) → 코드 검증. 규정 근거를 못 찾으면 검색어를 바꿔 한 번만 다시 찾는다(도구 선택 최대 2회).
+  - 도구 3종: `get_progress`, `recommend_courses(interest, category)`, `search_regulations(query)`. agent-spec의 T2·T4는 `recommend_courses` 하나로 합쳤다.
+  - 학생 정보와 학기는 도구 인자로 받지 않고 코드가 주입한다. 검증 규칙은 단일 호출과 같다.
+  - 실패하면 Agent → 단일 호출 → 템플릿 순서로 넘어간다.
+- 질문당 LLM 호출은 보통 2회, 다시 찾으면 3~4회(모델 실패 재시도 제외).
+- LangSmith 추적은 코드에서 끈다(학생 정보가 외부로 나가지 않게).
+- 추가한 패키지: `langgraph`, `langchain-google-genai`.
+- 영향 범위: agent / app
+
 ---
 
 # 미결 사항 (M0에서 확정)
