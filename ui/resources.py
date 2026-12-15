@@ -8,6 +8,7 @@ import logging
 
 import streamlit as st
 
+from core.agent.graph import GeminiToolSelector
 from core.agent.llm import GeminiAnswerModel, create_answer_model
 from core.config import Settings, load_settings
 from core.embedding import GeminiEmbedder, create_gemini_embedder
@@ -98,3 +99,9 @@ def get_embedder() -> GeminiEmbedder | None:
 def get_answer_model() -> GeminiAnswerModel | None:
     s = get_settings()
     return create_answer_model(s.GEMINI_API_KEY) if s.has_gemini else None
+
+
+@st.cache_resource
+def get_tool_selector() -> GeminiToolSelector | None:
+    s = get_settings()
+    return GeminiToolSelector(s.GEMINI_API_KEY) if s.has_gemini else None

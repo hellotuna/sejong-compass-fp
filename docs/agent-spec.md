@@ -1,6 +1,16 @@
 # Agent 입출력 명세 (v0.1 초안, 2026-12-09)
 
-> **시연판 구현은 이 설계와 다르다:** 도구 선택 루프 없이 코드가 자료를 모두 준비하고 LLM을 한 번만 부른다. decisions 2026-12-16 "시연 범위 축소와 답변 생성 방식" 참고.
+> **현재 구현** (decisions 2026-12-16 "LangGraph Agent 적용"): `core/agent/graph.py`의 LangGraph 그래프. 아래 초안과 다른 점은 다음과 같다.
+> - 도구는 3종이다: `get_progress`(T1), `recommend_courses`(T2+T4), `search_regulations`(T3). 정본은 `core/agent/tools.py`
+> - 도구 선택은 최대 2회, 한 번에 최대 4개. 두 번째는 규정 근거를 못 찾았을 때만 한다
+> - 답변 JSON의 정본은 `core/agent/llm.py`의 `LlmAnswer`
+>
+> ```
+> START → select(LLM) → tools → answer(LLM) + 코드 검증 → END
+>            ↑                       │
+>            └──── 규정 근거 부족 ────┘ (1회)
+> 모델 실패 → 단일 호출(orchestrator) → 템플릿 답변
+> ```
 
 > 원칙: 도구가 숫자·후보·근거를 만들고, LLM은 고르고 설명한다. LLM 출력은 JSON Schema로 받고 Pydantic으로 재검증한다.
 > 도구 입출력은 `core/models.py`·`core/agent/tools.py`의 Pydantic 모델이 정본이다. 이 문서와 다르면 코드를 고치고 문서를 갱신한다.

@@ -34,6 +34,7 @@ def fake_resources(monkeypatch, clean_env, base_secrets):
     monkeypatch.setattr(resources, "get_repo", lambda: None)
     monkeypatch.setattr(resources, "get_embedder", lambda: None)  # Gemini를 부르지 않는다
     monkeypatch.setattr(resources, "get_answer_model", lambda: None)
+    monkeypatch.setattr(resources, "get_tool_selector", lambda: None)
 
 
 def run(page: str | None = None, **session) -> AppTest:

@@ -18,6 +18,7 @@ from ui.gate import require_confirmed
 EXAMPLES = (
     "AI 쪽에 관심 있는데 다음 학기 뭐 들을까?",
     "재수강하면 성적 상한이 있어?",
+    "AI 과목 추천해 주고, 한 학기에 몇 학점까지 되는지도 알려줘",
     "졸업까지 뭐가 남았어?",
 )
 HISTORY_TURNS = 2
@@ -47,6 +48,8 @@ def show_answer(a: Answer) -> None:
         )
     if a.citations:
         cards.citations(a.citations, settings.HANDBOOK_DISPLAY_LABEL)
+    if a.tools:
+        st.caption("🔧 Agent가 사용한 도구: " + " → ".join(a.tools))
     st.caption(
         "AI 설명 없이 계산·검색 결과만으로 만든 답변입니다."
         if a.model == TEMPLATE
@@ -62,7 +65,7 @@ def model_order() -> tuple[str, ...]:
     return (main, backup, backup, backup)
 
 
-def ask(question: str) -> Answer:
+def ask(question: str, on_step) -> Answer:
     return answer_question(
         question,
         profile=profile,
@@ -71,6 +74,8 @@ def ask(question: str) -> Answer:
         index=resources.get_repo(),
         embedder=resources.get_embedder(),
         llm=resources.get_answer_model(),
+        selector=resources.get_tool_selector(),
+        on_step=on_step,
         models=model_order(),
         handbook_id=handbook_id_for(settings.PLANNING_DATA_TERM),
         dept_name=rule.dept_name,
@@ -91,8 +96,9 @@ if can_retry and st.button("AI 설명 다시 받기", icon="🔄"):
     clicked = messages[-1][0]
 if not messages:
     st.markdown("**이렇게 물어보세요**")
-    for col, text in zip(st.columns(len(EXAMPLES)), EXAMPLES, strict=True):
-        if col.button(text, width="stretch"):
+    cols = st.columns(2)
+    for i, text in enumerate(EXAMPLES):
+        if cols[i % 2].button(text, width="stretch"):
             clicked = text
 
 if used >= limit:
@@ -102,8 +108,11 @@ question = typed or clicked
 if question and question.strip() and used < limit:
     st.session_state[state.QUESTION_COUNT] = used + 1
     st.chat_message("user").write(question)
-    with st.chat_message("assistant", avatar="🧭"), st.spinner("자료를 찾아 답변을 만드는 중…"):
-        answer = ask(question)
+    with (
+        st.chat_message("assistant", avatar="🧭"),
+        st.status("Agent가 필요한 도구를 고르는 중…", expanded=True) as status,
+    ):
+        answer = ask(question, status.write)
     if clicked and messages and messages[-1][0] == clicked:
         messages.pop()  # 다시 받은 답변으로 바꾼다
     messages.append((question, answer))
