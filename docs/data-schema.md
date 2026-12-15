@@ -1,6 +1,6 @@
-# fp_ 테이블 설계 (v0.2, 2026-12-09)
+# fp_ 테이블 설계 (v0.3, 2026-12-10)
 
-> 이 서비스가 만드는 테이블. **Compass와 같은 `public` 스키마에 `fp_` 접두사**로 둔다(supabase-py Data API로 바로 접근하기 위함).
+> 이 서비스가 만드는 테이블. **별도 Supabase 프로젝트 "Sejong Compass FP"의 `public` 스키마에 `fp_` 접두사**로 둔다(supabase-py Data API로 바로 접근하기 위함).
 > 기존 테이블은 `shared-contract.md`대로 읽기만 하고, 필요한 확장 정보는 여기 새 테이블로 만든다.
 > DDL 초안이다. 실제 적용은 `sql/fp_NNNN_*.sql`을 사람이 SQL Editor에서 실행한다.
 
@@ -16,7 +16,7 @@
   ```
 - 함수는 `set search_path = ''`로 고정하고 본문에서 스키마를 명시한다(Compass 0017과 같은 보안 규칙).
 - `pgvector`는 이미 `public`에 설치돼 있다(`public.vector`). 확장을 새로 만들거나 옮기지 않는다.
-- 임베딩 차원 `N`은 D-1(임베딩 모델) 확정 후 정한다.
+- 임베딩 차원 `N` = 1536 (`gemini-embedding-2`, decisions 2026-12-16 "임베딩 모델·차원"). 설정 `EMBEDDING_DIM`과 같아야 한다.
 - 개인 성적은 어떤 `fp_` 테이블에도 저장하지 않는다.
 
 ## 1. 적용 이력 — `sql/fp_0001_init.sql`
@@ -68,16 +68,18 @@ create table public.fp_graduation_rules (       -- 학과 × 입학년도 범위
 - `course_policy`: `all` = 목록 과목을 모두 이수 / `reference` = 목록은 안내용, 충족은 `min_credits`로만 판정.
 - `user_checks`: 근거를 찾지 못한 판단. 화면에 "별도 확인 필요"로 그대로 보여 준다.
 
-## 3. 수강편람 RAG
+## 3. 수강편람 RAG — `sql/fp_0003_handbook.sql`
+임베딩: `gemini-embedding-2` · **1536차원**(`N`, decisions 2026-12-16 "임베딩 모델·차원"). 청킹 규칙은 decisions 2026-12-10 "수강편람 청킹·적재".
 ```sql
 create table public.fp_handbook_documents (
-  id           text primary key,                -- 실제 원본 기준 'HANDBOOK-2026-1'
-  term         text not null,                   -- '2026-1' (표기는 HANDBOOK_DISPLAY_LABEL)
-  title        text not null,
-  file_sha256  text not null,
-  page_count   int  not null,
+  id            text primary key,               -- 실제 원본 기준 'HANDBOOK-2026-1'
+  term          text not null,                  -- '2026-1' (표기는 HANDBOOK_DISPLAY_LABEL)
+  title         text not null,
+  file_name     text not null,
+  file_sha256   text not null,
+  page_count    int  not null,
   published_url text,
-  ingested_at  timestamptz not null default now()
+  ingested_at   timestamptz not null default now()
 );
 
 create table public.fp_handbook_chunks (
@@ -85,45 +87,46 @@ create table public.fp_handbook_chunks (
   handbook_id  text not null references public.fp_handbook_documents(id) on delete cascade,
   page_start   int  not null,
   page_end     int  not null,
-  section_path text,                            -- '수강신청 > 학점 제한'
+  section_path text,                            -- '1. 수강신청 안내 > 가. 수강신청 학점'
   kind         text not null check (kind in ('TEXT','TABLE')),
-  content      text not null,
-  embedding    public.vector(N),
-  embed_model  text not null,
-  tsv          tsvector generated always as (to_tsvector('simple', content)) stored
+  content      text not null,                   -- 표는 마크다운 행
+  embedding    public.vector(1536) not null,
+  embed_model  text not null,                   -- 질문도 같은 모델로 임베딩한다
+  created_at   timestamptz not null default now()
 );
-create index fp_handbook_chunks_tsv_idx on public.fp_handbook_chunks using gin (tsv);
--- 청크 수가 수백~수천이면 벡터 인덱스 없이 순차 검색으로 충분. 필요 시 hnsw 추가.
+create index fp_handbook_chunks_doc_idx on public.fp_handbook_chunks (handbook_id, embed_model);
+-- 청크 405개(2026-1)라 벡터 인덱스 없이 순차 검색. 필요 시 hnsw 추가(vector는 2000차원까지).
+-- 키워드 검색용 tsv 컬럼은 두지 않는다(simple 사전은 한국어 조사를 떼지 못함). 보조 검색은 M2에서 판단.
 
-create table public.fp_course_embeddings (      -- courses.overview(+objectives) 임베딩. courses를 바꾸지 않고 확장
+create table public.fp_course_embeddings (      -- courses.overview(+objectives) 임베딩. courses를 바꾸지 않고 확장 (M1-5)
   course_code  text not null,
   embed_model  text not null,
   source_hash  text not null,                   -- 원문 해시 (바뀌면 재생성)
-  embedding    public.vector(N) not null,
+  embedding    public.vector(1536) not null,
   created_at   timestamptz not null default now(),
   primary key (course_code, embed_model)
 );
 ```
 
-### 검색 함수 (supabase-py `rpc()`로 호출)
+### 검색 함수 (supabase-py `rpc()`로 호출, `core/repo.py` `RPC_FUNCTIONS`에 있는 것만)
 ```sql
-create function public.fp_match_handbook_chunks(query_embedding public.vector(N), match_count int, doc_id text)
-returns table (id text, page_start int, page_end int, section_path text, content text, similarity float)
+create function public.fp_match_handbook_chunks(query_embedding public.vector(1536), match_count int, doc_id text, model text)
+returns table (id text, page_start int, page_end int, section_path text, kind text, content text, similarity double precision)
 language sql stable set search_path = '' as $$
-  select c.id, c.page_start, c.page_end, c.section_path, c.content,
+  select c.id, c.page_start, c.page_end, c.section_path, c.kind, c.content,
          1 - (c.embedding operator(public.<=>) query_embedding) as similarity
   from public.fp_handbook_chunks c
-  where c.handbook_id = doc_id
+  where c.handbook_id = doc_id and c.embed_model = model
   order by c.embedding operator(public.<=>) query_embedding
-  limit match_count;
+  limit least(greatest(match_count, 1), 50);
 $$;
 
-create function public.fp_match_courses(query_embedding public.vector(N), match_count int, model text, restrict_codes text[] default null)
+create function public.fp_match_courses(query_embedding public.vector(1536), match_count int, model text, restrict_codes text[] default null)
 returns table (course_code text, similarity float)
-language sql stable set search_path = '' as $$ ... $$;   -- restrict_codes가 있으면 그 안에서만
+language sql stable set search_path = '' as $$ ... $$;   -- restrict_codes가 있으면 그 안에서만 (M1-5)
 ```
 - 함수 실행 권한: `revoke execute on function ... from public, anon, authenticated; grant execute ... to service_role;`
-- 키워드 보조 검색(tsv)은 M2에서 필요성 확인 후 함수에 추가.
+- 모델이 다른 청크는 비교하지 않는다(`embed_model` 조건). 모델·차원을 바꾸면 새 `fp_` SQL로 컬럼·함수를 바꾸고 다시 적재한다.
 
 ## 4. 피드백·로그 (개인 성적 원본 없음)
 ```sql
