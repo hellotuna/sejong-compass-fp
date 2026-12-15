@@ -1,0 +1,9 @@
+# 로컬 시연 전용(D-6): 다른 기기에서 접속하지 못하게 하고 개발 메뉴를 숨긴다.
+[server]
+address = "localhost"
+
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

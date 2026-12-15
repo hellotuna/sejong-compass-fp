@@ -58,8 +58,8 @@ def model_order() -> tuple[str, ...]:
     """이 세션에서 기본 모델이 실패한 적이 있으면 보조 모델부터 부른다(기다리는 시간 절약)."""
     main, backup = settings.LLM_MODEL, settings.LLM_FALLBACK_MODEL
     if any(f.startswith(main) for _, a in messages for f in a.failures):
-        return (backup, backup, main)
-    return (main, backup, backup)
+        return (backup, backup, backup, main)
+    return (main, backup, backup, backup)
 
 
 def ask(question: str) -> Answer:
@@ -85,6 +85,10 @@ for q, a in messages:
         show_answer(a)
 
 clicked = None
+# 과부하로 AI 설명이 빠진 답변은 같은 질문을 다시 보낼 수 있게 한다
+can_retry = bool(messages) and messages[-1][1].model == TEMPLATE and used < limit
+if can_retry and st.button("AI 설명 다시 받기", icon="🔄"):
+    clicked = messages[-1][0]
 if not messages:
     st.markdown("**이렇게 물어보세요**")
     for col, text in zip(st.columns(len(EXAMPLES)), EXAMPLES, strict=True):
@@ -100,5 +104,7 @@ if question and question.strip() and used < limit:
     st.chat_message("user").write(question)
     with st.chat_message("assistant", avatar="🧭"), st.spinner("자료를 찾아 답변을 만드는 중…"):
         answer = ask(question)
+    if clicked and messages and messages[-1][0] == clicked:
+        messages.pop()  # 다시 받은 답변으로 바꾼다
     messages.append((question, answer))
     st.rerun()

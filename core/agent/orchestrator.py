@@ -34,7 +34,7 @@ MAX_QUESTION_CHARS = 300
 HANDBOOK_K = 6
 PROMPT_CANDIDATES = 12
 MIN_QUOTE_CHARS = 10
-RETRY_WAIT_SEC = 2.0  # 같은 모델을 다시 부르기 전 대기
+RETRY_WAIT_SEC = 2.0  # 같은 모델을 다시 부르기 전 대기(부른 횟수만큼 길어진다)
 TEMPLATE = "template"
 
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
@@ -289,7 +289,7 @@ def answer_question(
         system = load_prompt()
         for i, model in enumerate(models):
             if model in models[:i]:
-                time.sleep(RETRY_WAIT_SEC)
+                time.sleep(RETRY_WAIT_SEC * list(models[:i]).count(model))
             try:
                 result = validate(llm.generate(model, system, prompt), prompt, ranked, hits)
             except (LlmError, InvalidAnswer) as e:

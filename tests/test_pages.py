@@ -134,3 +134,12 @@ def test_질문_한도를_넘으면_입력을_막는다():
     at = run("pages/chat.py", **confirmed_state(), question_count=30)
     assert at.chat_input[0].disabled
     assert any("모두 썼습니다" in w.value for w in at.warning)
+
+
+def test_AI_설명이_빠진_답변은_다시_받아_바꾼다():
+    at = run("pages/chat.py", **confirmed_state())
+    next(b for b in at.button if b.label.startswith("AI 쪽에")).click().run()
+    next(b for b in at.button if b.label == "AI 설명 다시 받기").click().run()
+    assert not at.exception
+    assert len(at.session_state["messages"]) == 1
+    assert at.session_state["question_count"] == 2
