@@ -18,11 +18,13 @@ uv sync
 ```bash
 cp .streamlit/secrets.toml.example .streamlit/secrets.toml
 ```
-`.streamlit/secrets.toml`에 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 채운다. 이 파일은 git에 올라가지 않는다.
+`.streamlit/secrets.toml`에 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`를 채운다. 이 파일은 git에 올라가지 않는다.
 
 | 이름 | 설명 |
 |---|---|
 | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Supabase 접속 (서버에서만 사용) |
+| `GEMINI_API_KEY` | Gemini 임베딩·답변 생성. 없으면 AI 설명과 수강편람 검색 없이 동작 |
+| `LLM_MODEL`, `LLM_FALLBACK_MODEL` | 답변 생성 모델과 실패 시 쓰는 보조 모델 |
 | `PLANNING_DATA_TERM` | DB 조회 학기 (`2026-1`) |
 | `PLANNING_DISPLAY_TERM` | 화면·답변 표기 학기 (`2027-1`) — 과제용 가정 |
 | `HANDBOOK_DISPLAY_LABEL` | 수강편람 표기 이름 |
@@ -41,6 +43,8 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml
 uv run streamlit run app.py
 ```
 사이드바에 "2027-1 개설강좌 N건"이 보이면 DB 읽기가 정상이다. (실제 조회는 `term = PLANNING_DATA_TERM`)
+
+시연용 가상 성적표는 `data/demo/demo_transcript.xlsx`(인공지능데이터사이언스학과 2025학년도 입학), 시연 순서는 [docs/demo-script.md](docs/demo-script.md).
 
 ## 테스트·린트
 ```bash
