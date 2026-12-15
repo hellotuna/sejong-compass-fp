@@ -1,13 +1,13 @@
 # Compass 기존 테이블 읽기 계약 (v2, 2026-12-09)
 
-> 이 서비스가 팀 프로젝트 Sejong Compass의 Supabase DB에서 **읽기만 하는** 기존 테이블과 컬럼 목록.
+> 이 서비스가 Supabase 프로젝트 "Sejong Compass FP"(팀 프로젝트 Compass와 별도) 안의 Compass 구조 테이블 중 **읽기만 하는** 것과 컬럼 목록.
 > 원천 정의는 Compass 저장소 `supabase/migrations/0002_academic.sql`. 이 목록 밖의 테이블·컬럼은 쓰지 않는다.
 > v1(shared 뷰 + 전용 role 방식)은 폐기했다 — decisions 2026-12-09 "DB 접속: 전용 secret key".
 
 ## 1. 원칙
 - 아래 테이블은 **SELECT만**. 변경·DDL 금지. 더 필요한 정보가 있으면 `fp_` 새 테이블에 만든다.
-- `core/repo.py`의 `READ_TABLES` 상수가 이 문서와 일치해야 한다. 쓰는 컬럼은 `select("col1,col2")`로 명시한다(`*` 금지 — Compass가 컬럼을 추가·변경해도 영향을 줄이기 위함).
-- Compass가 아래 컬럼을 바꾸면 이 서비스가 깨진다. Compass 쪽 변경을 알게 되면 이 문서와 repo를 함께 고친다.
+- `core/repo.py`의 `READ_TABLES` 상수가 이 문서와 일치해야 한다. 쓰는 컬럼은 `select("col1,col2")`로 명시한다(`*` 금지 — 컬럼이 추가·변경돼도 영향을 줄이기 위함).
+- 기존 테이블의 아래 컬럼이 바뀌면 이 서비스가 깨진다. 바뀐 것을 알게 되면 이 문서와 repo를 함께 고친다.
   M0에 `-m db` 테스트로 "아래 컬럼이 모두 조회되는지" 확인하는 계약 테스트를 둔다.
 - 개인정보 테이블(`users`, `user_*`, `auth_sessions`, `course_import_previews`, `auth.*`)은 읽지 않는다.
 

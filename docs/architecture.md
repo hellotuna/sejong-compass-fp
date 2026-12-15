@@ -29,8 +29,8 @@
                            │                      └─ LLM / 임베딩 API
                            └─ supabase-py (secret key, 서버 측에서만)
                                   │
-            Supabase (Compass와 같은 프로젝트)
-            ├─ 기존 테이블 (Compass 소유) — SELECT만: departments, courses, course_offerings,
+            Supabase (별도 프로젝트 "Sejong Compass FP")
+            ├─ 기존 테이블 (Compass와 같은 구조) — SELECT만: departments, courses, course_offerings,
             │                                       course_prerequisites, course_syllabi
             └─ fp_* 새 테이블 (이 서비스 소유): 졸업요건, 수강편람 청크, 교과목 임베딩, 피드백, 사용 로그
 ```
@@ -39,7 +39,7 @@
 | 데이터 | 위치 | 수명 |
 |---|---|---|
 | 프로필(`StudentProfile`: 학과·입학년도·입학구분·다음 학기 학년·다전공·교직), 성적 행, F1 결과, 대화 기록 | `st.session_state` | 브라우저 세션 (새로고침 시 사라짐) |
-| 교과목·개설강좌·선수과목·수업계획서 | Compass 기존 테이블 → `st.cache_data(ttl=1h)` | 영구 (Compass 관리) |
+| 교과목·개설강좌·선수과목·수업계획서 | Compass 기존 테이블 → `st.cache_data(ttl=1h)` | 영구 (읽기만) |
 | 졸업요건 규칙, 수강편람 청크·임베딩, 교과목 임베딩 | `fp_*` 테이블 (스크립트로 1회 적재) | 영구 |
 | 피드백(👍/👎 + 질문·답변 사본), LLM 호출 로그 | `fp_feedback`, `fp_llm_runs` | 영구 (성적 원본 행은 넣지 않음) |
 

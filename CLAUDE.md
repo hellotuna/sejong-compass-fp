@@ -5,7 +5,8 @@
 1인 개발(김동현), 과제용. 기획서 원본: `docs/plan/`.
 
 > 이름 주의: 팀 프로젝트 **Sejong Compass**(커리어 로드맵, 저장소 `sejong-compass`)와 **별개 서비스**다.
-> 그 서비스의 Supabase DB를 함께 쓰되, **기존 테이블은 읽기만** 하고 이 서비스의 데이터는 `fp_` 접두사 새 테이블에 둔다.
+> DB도 팀 프로젝트와 다른 **별도 Supabase 프로젝트 "Sejong Compass FP"**를 쓴다. 이 안에 Compass와 같은 구조의 학사 테이블(이하 "기존 테이블")이 있다.
+> **기존 테이블은 읽기만** 하고 이 서비스의 데이터는 `fp_` 접두사 새 테이블에 둔다.
 
 ## 과제용 전제 (반드시 지킬 것)
 - **학기 가정:** 2026-1학기 데이터를 "다음 학기(2027-1)"로 가정한다. 개설강좌·수업계획서·수강편람 모두 2026-1 것을 쓴다.
@@ -17,7 +18,7 @@
 
 ## 기술 스택
 - **Streamlit 단일 앱** (화면 + 서버 로직). Python 3.12, uv, Pydantic v2, pytest, ruff
-- DB: Supabase(Postgres + pgvector) — Compass와 같은 프로젝트. 접속은 **supabase-py + 이 서비스 전용 secret key**(`sb_secret_...`)
+- DB: Supabase(Postgres + pgvector) — 별도 프로젝트 "Sejong Compass FP"(Compass 운영 프로젝트 아님). 접속은 **supabase-py + 이 서비스 전용 secret key**(`sb_secret_...`)
 - AI: LLM(tool-calling) + 임베딩 모델. 제공사·모델은 `docs/decisions.md` D-1에서 확정.
   모델명·가격·쿼터는 자주 바뀌므로 `core/config.py` 한 곳에서 관리하고 쓰기 전에 공식 문서로 확인
 - 배포: **하지 않는다.** 로컬 실행(`uv run streamlit run app.py`)으로 시연·평가 (D-6)
@@ -57,7 +58,7 @@ docs/
 - `docs/decisions.md` — 결정 로그 / 미결 · `docs/progress.md` — 진행 상황
 - `docs/handoff-*.md` — 단위 작업 지시문
 
-## DB 규칙 (가장 중요 — 기존 서비스에 영향 금지)
+## DB 규칙 (가장 중요 — 기존 테이블 변경 금지)
 - secret key는 RLS를 우회하는 전체 권한 키다. **권한이 아니라 코드 규칙으로** 지킨다:
   - **기존 테이블(`fp_` 접두사가 아닌 모든 테이블·뷰)은 SELECT만.** insert/update/upsert/delete로 변경하지 않는다.
   - 기존 테이블에 컬럼·인덱스·제약이 더 필요하면 **기존 테이블을 바꾸지 말고 `fp_` 새 테이블**을 만들어 학수번호 등 키로 연결한다.
@@ -65,7 +66,7 @@ docs/
   - DB 접근은 `core/repo.py`만. repo는 읽기 허용 테이블 목록과 쓰기 허용 테이블(`fp_*`) 목록을 상수로 두고 그 밖이면 예외를 낸다.
   - 개인정보 테이블(`users`, `user_courses`, `auth_sessions`, `user_*`, `course_import_previews`, `auth.*`)은 **읽지도 않는다.**
 - 스키마 변경은 `sql/fp_NNNN_*.sql` 파일로만 작성하고 **사람이 SQL Editor에서 적용**한다. 앱·스크립트는 DDL을 실행하지 않는다.
-  Compass의 `supabase_migrations.schema_migrations`에는 기록하지 않는다(Compass 번호와 충돌). 적용 이력은 `fp_schema_migrations`에 남긴다.
+  `supabase_migrations.schema_migrations`에는 기록하지 않는다(Compass에서 온 번호와 충돌). 적용 이력은 `fp_schema_migrations`에 남긴다.
 - 새 테이블은 RLS를 켜고 anon·authenticated 정책을 두지 않는다(서버의 secret key만 접근).
 
 ## AI 설계 원칙
