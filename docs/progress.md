@@ -1,5 +1,11 @@
 # 진행 상황
 
+## 2026-12-16 M1-5 교과목 임베딩 (브랜치 `feat/m1-course-embeddings`, 진행 중)
+- 완료: 평가 질문 22개, `core/course_text.py`, `search_courses`, `fp_0004` 적용, 적재 스크립트
+- 적재: 1,101개 중 540개. Gemini 무료 등급 하루 1,000건 한도로 중단 → 한도가 풀린 뒤 아래 명령으로 이어서 실행
+  `uv run python -m scripts.load_course_embeddings --apply --eval`
+- 남은 일: 나머지 적재, 평가(Hit@10 80% 이상), 점검표 커밋, main 병합
+
 ## 2026-12-16 M1-4 수강편람 검색 (브랜치 `feat/m1-handbook`)
 ### 완료
 - 수강편람 청킹 405개(`docs/reports/handbook-chunks-2026-1.md`), 임베딩 비교 → `gemini-embedding-2` 1536차원(decisions 2026-12-16)
