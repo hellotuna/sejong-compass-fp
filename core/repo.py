@@ -104,11 +104,18 @@ FP_COLUMNS: Mapping[str, tuple[str, ...]] = {
         "embed_model",
         "created_at",
     ),
+    "fp_course_embeddings": (
+        "course_code",
+        "embed_model",
+        "source_hash",
+        "embedding",
+        "created_at",
+    ),
 }
 COLUMNS: Mapping[str, tuple[str, ...]] = {**SHARED_COLUMNS, **FP_COLUMNS}
 
 # 이 서비스가 만든 fp_ 함수 중 rpc()로 부를 수 있는 것 (sql/)
-RPC_FUNCTIONS: frozenset[str] = frozenset({"fp_match_handbook_chunks"})
+RPC_FUNCTIONS: frozenset[str] = frozenset({"fp_match_handbook_chunks", "fp_match_courses"})
 VECTOR_DIM = 1536  # sql/fp_0003의 public.vector(1536)과 같아야 한다 (설정 EMBEDDING_DIM)
 WRITE_BATCH = 50  # 임베딩 행(1536차원 ≈ 15KB)을 한 요청에 보내는 수
 
@@ -346,6 +353,51 @@ class Repo:
             "model": embed_model,
         }
         return list(self._rpc("fp_match_handbook_chunks", params).execute().data)
+
+    # --- fp_course_embeddings (관심 분야 검색) ---
+    def course_embedding_hashes(
+        self, embed_model: str, page_size: int = PAGE_SIZE
+    ) -> dict[str, str]:
+        """학수번호 → 적재된 임베딩의 원문 해시."""
+        out: dict[str, str] = {}
+        while True:
+            page = (
+                self._select("fp_course_embeddings", ("course_code", "source_hash"))
+                .eq("embed_model", embed_model)
+                .order("course_code")
+                .range(len(out), len(out) + page_size - 1)
+                .execute()
+                .data
+            )
+            if not page:
+                return out
+            out |= {row["course_code"]: row["source_hash"] for row in page}
+
+    def upsert_course_embeddings(self, rows: list[dict[str, Any]]) -> int:
+        if not rows:
+            return 0
+        _check_row_columns("fp_course_embeddings", rows)
+        self._writer("fp_course_embeddings").upsert(
+            rows, on_conflict="course_code,embed_model"
+        ).execute()
+        return len(rows)
+
+    def match_courses(
+        self,
+        embedding: list[float],
+        *,
+        embed_model: str,
+        k: int,
+        restrict_to: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """관심 분야 임베딩과 가까운 과목 k개. restrict_to가 있으면 그 학수번호 안에서만."""
+        params = {
+            "query_embedding": embedding,
+            "match_count": k,
+            "model": embed_model,
+            "restrict_codes": restrict_to,
+        }
+        return list(self._rpc("fp_match_courses", params).execute().data)
 
     def fetch_sample(self, table: str, limit: int = 1) -> list[dict[str, Any]]:
         """계약 테스트용: 계약 컬럼 전체로 몇 행 조회."""

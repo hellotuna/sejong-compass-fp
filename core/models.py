@@ -195,3 +195,11 @@ class HandbookHit(BaseModel):
     kind: str
     content: str
     score: float  # 코사인 유사도 (1 - 코사인 거리)
+
+
+# ---------------------------------------------------------------- 교과목 관심 분야 검색
+class CourseMatch(BaseModel):
+    """관심 분야와 가까운 과목 1개 (agent-spec T4). 과목 정보는 학수번호로 `courses`에서 찾는다."""
+
+    course_code: str
+    similarity: float  # 코사인 유사도
