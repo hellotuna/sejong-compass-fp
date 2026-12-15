@@ -182,3 +182,16 @@ class Standing(BaseModel):
     grade: int
     extra_semester: bool  # 수업연한 초과자
     completed_regular_terms: int
+
+
+# ---------------------------------------------------------------- 수강편람 검색
+class HandbookHit(BaseModel):
+    """수강편람 검색 결과 청크 1개 (agent-spec T3 `search_regulations` 출력 항목). id가 인용 ID다."""
+
+    id: str
+    page_start: int = Field(ge=1)
+    page_end: int = Field(ge=1)
+    section_path: str | None = None
+    kind: str
+    content: str
+    score: float  # 코사인 유사도 (1 - 코사인 거리)

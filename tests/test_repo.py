@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from core import repo as repo_mod
-from core.repo import ForbiddenTableError, Repo, check_read, check_write
+from core.repo import ForbiddenTableError, Repo, check_read, check_rpc, check_write
 
 
 @pytest.fixture
@@ -173,3 +173,81 @@ def test_get_rule은_입학년도_범위로_찾는다(client):
     q.eq.assert_called_once_with("dept_code", "3516")
     q.eq.return_value.lte.assert_called_once_with("admission_from", 2025)
     q.eq.return_value.lte.return_value.gte.assert_called_once_with("admission_to", 2025)
+
+
+# --- fp_handbook_* ---
+def test_수강편람_테이블은_읽기_쓰기_허용():
+    for table in ("fp_handbook_documents", "fp_handbook_chunks"):
+        check_read(table)
+        check_write(table)
+
+
+def test_rpc는_허용한_fp_함수만():
+    check_rpc("fp_match_handbook_chunks")
+    for fn in ("match_documents", "fp_unknown", "exec_sql"):
+        with pytest.raises(ForbiddenTableError):
+            check_rpc(fn)
+
+
+def test_허용_안_된_함수는_클라이언트를_호출하기_전에_막는다(client):
+    with pytest.raises(ForbiddenTableError):
+        Repo(client)._rpc("match_documents", {})
+    client.rpc.assert_not_called()
+
+
+def _chunk(cid: str, hid: str = "H-1") -> dict:
+    return {"id": cid, "handbook_id": hid, "content": "x", "embedding": [0.1], "embed_model": "m"}
+
+
+def test_replace_handbook_chunks는_upsert_후_옛_청크만_지운다(client):
+    q = client.table.return_value.select.return_value.eq.return_value.order.return_value
+    q.range.return_value.execute.side_effect = [
+        MagicMock(data=[{"id": "H-1:p1:c1"}, {"id": "H-1:p1:c2"}, {"id": "H-1:p9:c1"}]),
+        MagicMock(data=[]),
+    ]
+    rows = [_chunk("H-1:p1:c1"), _chunk("H-1:p1:c2"), _chunk("H-1:p2:c1")]
+
+    assert Repo(client).replace_handbook_chunks("H-1", rows, batch_size=2) == (3, 1)
+
+    upserts = client.table.return_value.upsert.call_args_list
+    assert [c.args[0] for c in upserts] == [rows[:2], rows[2:]]
+    assert all(c.kwargs == {"on_conflict": "id"} for c in upserts)
+    client.table.return_value.select.return_value.eq.assert_called_with("handbook_id", "H-1")
+    client.table.return_value.delete.return_value.in_.assert_called_once_with("id", ["H-1:p9:c1"])
+
+
+def test_replace_handbook_chunks_빈_목록_다른_문서_모르는_컬럼은_거부(client):
+    r = Repo(client)
+    with pytest.raises(ValueError, match="빈"):
+        r.replace_handbook_chunks("H-1", [])
+    with pytest.raises(ValueError, match="H-2"):
+        r.replace_handbook_chunks("H-1", [_chunk("a"), _chunk("b", hid="H-2")])
+    with pytest.raises(ValueError, match="secret"):
+        r.replace_handbook_chunks("H-1", [{**_chunk("a"), "secret": 1}])
+    client.table.assert_not_called()
+
+
+def test_upsert_handbook_document(client):
+    row = {"id": "H-1", "term": "2026-1", "title": "t", "file_sha256": "s", "page_count": 3}
+    Repo(client).upsert_handbook_document(row)
+    client.table.assert_called_once_with("fp_handbook_documents")
+    client.table.return_value.upsert.assert_called_once_with(row, on_conflict="id")
+
+
+def test_count_handbook_chunks는_문서와_모델로_센다(client):
+    q = client.table.return_value.select.return_value
+    q.eq.return_value.eq.return_value.execute.return_value = MagicMock(count=405, data=[])
+    assert Repo(client).count_handbook_chunks("H-1", "m") == 405
+    client.table.return_value.select.assert_called_once_with("id", count="exact", head=True)
+    q.eq.assert_called_once_with("handbook_id", "H-1")
+    q.eq.return_value.eq.assert_called_once_with("embed_model", "m")
+
+
+def test_match_handbook_chunks는_fp_함수를_부른다(client):
+    client.rpc.return_value.execute.return_value = MagicMock(data=[{"id": "H-1:p1:c1"}])
+    rows = Repo(client).match_handbook_chunks([0.1, 0.2], handbook_id="H-1", embed_model="m", k=3)
+    assert rows == [{"id": "H-1:p1:c1"}]
+    client.rpc.assert_called_once_with(
+        "fp_match_handbook_chunks",
+        {"query_embedding": [0.1, 0.2], "match_count": 3, "doc_id": "H-1", "model": "m"},
+    )
