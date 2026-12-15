@@ -1,5 +1,22 @@
 # 진행 상황
 
+## 2026-12-16 M1-4 수강편람 검색 (브랜치 `feat/m1-handbook`)
+### 완료
+- 수강편람 청킹 405개(`docs/reports/handbook-chunks-2026-1.md`), 임베딩 비교 → `gemini-embedding-2` 1536차원(decisions 2026-12-16)
+- `fp_0003` 적용, 수강편람 405개 적재(`scripts/load_handbook.py --apply`), 졸업요건 규칙 8개 적재. 사용자 위임으로 Claude가 실행
+- 검색: `core/rag.py` `search_handbook` → `fp_match_handbook_chunks`. 새 객체의 RLS·권한 확인(anon·authenticated 접근 불가)
+- `-m "db or live"` 테스트 10개 통과(평가 질문 36개 DB 검색 Hit@5 85% 이상 기준 포함)
+- DB가 Compass와 별도 Supabase 프로젝트임을 문서에 반영
+
+### 사람이 할 일
+1. 별도 확인 항목 5종(`docs/rules-review.md`) 중 학과 사무실에서 확인할 수 있는 것 알려 주기
+2. DB의 개인정보 테이블(`users`, `user_*`, `auth_sessions`)이 실제 사용자 데이터 사본인지 확인하고 필요 없으면 정리
+3. 브랜치 검토 후 main 병합
+
+### 다음 할 일
+- M1-5 `feat/m1-course-embeddings`: 교과목 개요 임베딩(`fp_0004`, 약 2,000개)
+- M2 전: LLM 모델 확정(Gemini 무료 등급), 검색에 입학년도를 반영할지 검토
+
 ## 2026-12-10 M1-3 졸업요건 규칙 검수 (브랜치 `feat/m1-rules`)
 ### 완료
 - 2019~2026학년도 규칙 8개 위임 검수(decisions 2026-12-10 "규칙 검수 위임·별도 확인 항목"): `AIDS-2024~2026`(3516), `DS-2019~2023`(3225, 신규).
