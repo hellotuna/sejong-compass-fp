@@ -139,3 +139,9 @@ def test_성적_원본은_어느_모델에도_보내지_않는다():
     ask("남은 학점?", sel, llm)
     for prompt in sel.prompts + llm.prompts:
         assert "이수한과목" not in prompt and "C0" not in prompt
+
+
+def test_규정을_찾지_않은_MIXED는_추천으로_본다():
+    sel = FakeSelector([("get_progress", {}), ("recommend_courses", {})])
+    a = ask("남은 거랑 추천", sel, FakeLlm(raw("MIXED", recs=["000020"])))
+    assert a.text == "답변입니다." and a.cards and not a.missing_evidence

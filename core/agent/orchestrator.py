@@ -194,6 +194,10 @@ def validate(
     citations: list[Citation] = []
     text = raw.answer
     missing = False
+    if raw.intent is Intent.MIXED and not hits:
+        # 규정을 찾지 않았는데 MIXED면 '현황+추천' 질문을 잘못 분류한 것이다
+        intent = Intent.RECOMMEND if raw.recommendations else Intent.PROGRESS
+        raw = raw.model_copy(update={"intent": intent})
     if raw.intent in (Intent.RECOMMEND, Intent.MIXED):
         reasons = {r.course_code.strip(): r.reason for r in raw.recommendations}
         chosen = [c for c in candidates if c.course_code in reasons]  # 코드가 정한 순서

@@ -98,3 +98,16 @@ def test_시간이_겹치거나_학점_상한을_넘으면_담지_않는다():
     assert codes(plan) == ["000001", "000020", "000030"]
     assert all(c.section for c in plan)
     assert codes(make_plan(candidates(), max_credits=Decimal(3))) == ["000001"]
+
+
+def test_담은_과목으로_남은_학점이_차면_같은_구분을_더_담지_않는다():
+    cands = [
+        c.model_copy(update={"bucket_remaining": Decimal(3)})
+        for c in candidates()
+        if c.course_code in {"000020", "000021"}
+    ]
+    other_day = cands[1].sections[0].model_copy(update={"slots": []})
+    cands[1] = cands[1].model_copy(update={"sections": [other_day]})
+    assert codes(make_plan(cands)) == [cands[0].course_code]
+    cands[1].mandatory = True
+    assert len(make_plan(cands)) == 2
