@@ -44,7 +44,7 @@ uv run streamlit run app.py
 ```
 사이드바에 "2027-1 개설강좌 N건"이 보이면 DB 읽기가 정상이다. (실제 조회는 `term = PLANNING_DATA_TERM`)
 
-시연용 가상 성적표 3개는 `data/demo/`에 있다(`scripts/make_demo_transcript.py`로 생성). 샘플 사용자와 시연 순서는 [docs/presentation.md](docs/presentation.md).
+시연용 가상 성적표 3개는 `data/demo/`에 있다(`scripts/make_demo_transcript.py`로 생성). 샘플 사용자와 발표 구성은 [docs/presentation.md](docs/presentation.md), 시연 영상 대본은 [docs/demo-video.md](docs/demo-video.md).
 
 ## 테스트·린트
 ```bash
