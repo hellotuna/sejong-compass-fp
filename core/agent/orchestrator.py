@@ -19,9 +19,11 @@ from core.agent.llm import (
     AnswerModel,
     Intent,
     LlmAnswer,
+    LlmCitation,
     LlmError,
     load_prompt,
 )
+from core.credit_limit import CreditLimit
 from core.embedding import Embedder
 from core.models import CourseMatch, HandbookHit, StudentProfile
 from core.progress import Progress, num, summary_lines
@@ -40,6 +42,16 @@ NOT_USED = "조회하지 않음 또는 결과 없음"
 
 _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _RECOMMEND_WORDS = ("추천", "들을까", "들으면", "뭐 들", "무슨 과목", "어떤 과목", "어떤 수업")
+_LIMIT_WORDS = (
+    "최대",
+    "몇 학점까지",
+    "까지 들",
+    "까지 신청",
+    "까지 수강",
+    "신청 가능",
+    "수강 가능",
+)
+_NOT_LIMIT_WORDS = ("졸업", "재수강", "학점교류", "인정")  # 다른 규정의 최대 학점
 _PROGRESS_WORDS = ("남은 학점", "남았", "몇 학점 들", "이수 현황", "학업현황", "졸업까지")
 
 
@@ -106,6 +118,15 @@ def guess_intent(question: str) -> Intent:
     return Intent.REGULATION
 
 
+def asks_credit_limit(question: str) -> bool:
+    """다음 학기 최대 신청 학점을 묻는가 (Agent가 실패했을 때 쓰는 키워드 판정)."""
+    return (
+        "학점" in question
+        and any(w in question for w in _LIMIT_WORDS)
+        and not any(w in question for w in _NOT_LIMIT_WORDS)
+    )
+
+
 def student_section(profile: StudentProfile, dept_name: str, display_term: str) -> str:
     return (
         f"[학생]\n{dept_name}, {profile.admission_year}학년도 입학({profile.admission_type.value}), "
@@ -127,6 +148,7 @@ def build_prompt(
     *,
     dept_name: str,
     display_term: str,
+    credit_limit: CreditLimit | None = None,
 ) -> str:
     """LLM에 넘기는 자료. 성적 원본 행은 넣지 않고 요약만 넣는다."""
     cand_lines = [
@@ -140,6 +162,7 @@ def build_prompt(
     parts = [
         student_section(profile, dept_name, display_term),
         "[학업현황]\n" + ("\n".join(summary_lines(progress)) if progress else NOT_USED),
+        "[최대 신청 학점]\n" + ("\n".join(credit_limit.lines()) if credit_limit else NOT_USED),
         "[추천 후보] (우선순위 순)\n" + ("\n".join(cand_lines) or NOT_USED),
         "[수강편람]\n" + ("\n".join(chunks) or NOT_USED),
     ]
@@ -174,6 +197,26 @@ def check_citations(raw: LlmAnswer, hits: Iterable[HandbookHit]) -> list[Citatio
     return out
 
 
+def limit_citations(limit: CreditLimit, hits: Iterable[HandbookHit]) -> list[Citation]:
+    """코드가 계산한 한도의 근거 문장. 검색된 원문에 실제로 있을 때만 인용한다."""
+    hits = list(hits)
+    return [
+        next(c for c in found)
+        for q in limit.quotes
+        if (
+            found := check_citations(
+                LlmAnswer(
+                    intent=Intent.REGULATION,
+                    answer="-",
+                    recommendations=[],
+                    citations=[LlmCitation(chunk_id=h.id, quote=q) for h in hits],
+                ),
+                hits,
+            )
+        )
+    ]
+
+
 def unknown_numbers(text: str, source: str) -> set[str]:
     """source에 없는 숫자. '3.0'과 '3'은 같은 값으로 본다."""
 
@@ -185,11 +228,17 @@ def unknown_numbers(text: str, source: str) -> set[str]:
 
 
 def validate(
-    raw: LlmAnswer, prompt: str, candidates: Sequence[Candidate], hits: Sequence[HandbookHit]
+    raw: LlmAnswer,
+    prompt: str,
+    candidates: Sequence[Candidate],
+    hits: Sequence[HandbookHit],
+    credit_limit: CreditLimit | None = None,
 ) -> Answer:
     """LLM 결과를 화면용 답변으로 바꾼다. 믿을 수 없으면 InvalidAnswer."""
     if unknown := unknown_numbers(raw.answer, prompt):
         raise InvalidAnswer(f"자료에 없는 숫자 {len(unknown)}개")
+    if credit_limit and str(credit_limit.max_credits) not in _NUMBER.findall(raw.answer):
+        raise InvalidAnswer("계산한 최대 신청 학점이 답변에 없음")
     cards: list[CourseCard] = []
     citations: list[Citation] = []
     text = raw.answer
@@ -214,11 +263,19 @@ def validate(
             raise InvalidAnswer("후보에 없는 과목만 추천")
     if raw.intent in (Intent.REGULATION, Intent.MIXED):
         citations = check_citations(raw, hits)
-        if raw.citations and not citations:
+        if raw.citations and not citations and not credit_limit:
             raise InvalidAnswer("수강편람에 없는 인용")
-        if not citations:
+        if not citations and not credit_limit:
             # 근거 없는 규정 답변은 내보내지 않는다
             text, missing = NO_EVIDENCE, True
+    if credit_limit:
+        own = limit_citations(credit_limit, hits)
+        shown = [_squash(c.quote) for c in own]
+        citations = own + [
+            c
+            for c in citations
+            if not any(_squash(c.quote) in s or s in _squash(c.quote) for s in shown)
+        ]
     return Answer(
         intent=raw.intent,
         text=text,
@@ -242,6 +299,14 @@ def template_answer(
 ) -> Answer:
     """LLM 없이 코드 계산·검색 결과만으로 만드는 답변."""
     intent = guess_intent(question)
+    limit = progress.credit_limit if asks_credit_limit(question) else None
+    if limit and intent is not Intent.RECOMMEND:
+        return Answer(
+            intent=Intent.REGULATION,
+            text="\n".join(f"- {x}" for x in limit.lines()),
+            citations=limit_citations(limit, hits),
+            model=TEMPLATE,
+        )
     if intent is Intent.RECOMMEND:
         cards = [CourseCard(candidate=c, reason="") for c in make_plan(candidates)]
         text = (
@@ -351,6 +416,7 @@ def answer_single_call(
             log.warning("검색 실패: %s", type(e).__name__)
             failures.append(f"검색: {type(e).__name__}")
     ranked = rank_by_interest(candidates, matches)[:PROMPT_CANDIDATES]
+    limit = progress.credit_limit if asks_credit_limit(question) else None
     if llm is not None:
         prompt = build_prompt(
             question,
@@ -361,13 +427,14 @@ def answer_single_call(
             history,
             dept_name=dept_name,
             display_term=display_term,
+            credit_limit=limit,
         )
         system = load_prompt()
         for i, model in enumerate(models):
             if model in models[:i]:
                 time.sleep(RETRY_WAIT_SEC * list(models[:i]).count(model))
             try:
-                result = validate(llm.generate(model, system, prompt), prompt, ranked, hits)
+                result = validate(llm.generate(model, system, prompt), prompt, ranked, hits, limit)
             except (LlmError, InvalidAnswer) as e:
                 log.warning("답변 생성 실패(%s): %s", model, e)
                 failures.append(f"{model}: {e}")

@@ -5,7 +5,8 @@ from langchain_core.messages import AIMessage
 
 from core.agent import orchestrator
 from core.agent.llm import LlmError
-from core.agent.orchestrator import TEMPLATE, answer_question
+from core.agent.orchestrator import TEMPLATE, answer_question, asks_credit_limit
+from core.credit_limit import QUOTE_BASE, QUOTE_HIGH
 from core.progress import analyze
 from core.recommend import build_candidates
 from tests.test_agent import CHUNK, FakeEmbedder, FakeIndex, FakeLlm, raw
@@ -145,3 +146,41 @@ def test_규정을_찾지_않은_MIXED는_추천으로_본다():
     sel = FakeSelector([("get_progress", {}), ("recommend_courses", {})])
     a = ask("남은 거랑 추천", sel, FakeLlm(raw("MIXED", recs=["000020"])))
     assert a.text == "답변입니다." and a.cards and not a.missing_evidence
+
+
+LIMIT_CHUNK = {
+    "id": "H:p6:c1", "page_start": 6, "page_end": 6, "section_path": "수강신청 학점",
+    "kind": "TEXT", "similarity": 0.9,
+    "content": f"1) {QUOTE_BASE} 다만, ...\n2) {QUOTE_HIGH}",
+}  # fmt: skip
+CALL_LIMIT = [("get_credit_limit", {})]
+
+
+def test_최대_신청_학점은_코드가_계산한_값과_근거로_답한다(monkeypatch):
+    monkeypatch.setattr(FakeIndex, "match_handbook_chunks", lambda self, e, **kw: [LIMIT_CHUNK])
+    llm = FakeLlm(raw("REGULATION", "최대 18학점까지 신청할 수 있습니다."))  # 인용을 빠뜨린 답
+    a = ask("최대 몇 학점 들을 수 있어?", FakeSelector(CALL_LIMIT), llm)
+    assert a.text.startswith("최대 18학점") and not a.missing_evidence
+    assert [c.page_start for c in a.citations] == [6, 6]
+    assert a.tools == ["최대 신청 학점 계산"]
+
+
+def test_계산한_한도를_말하지_않은_답은_쓰지_않는다(monkeypatch):
+    monkeypatch.setattr(FakeIndex, "match_handbook_chunks", lambda self, e, **kw: [LIMIT_CHUNK])
+    llm = FakeLlm(
+        raw("REGULATION", "21학점까지 신청할 수 있습니다."),
+        raw("REGULATION", "최대 18학점입니다."),
+    )
+    a = ask("최대 몇 학점 들을 수 있어?", FakeSelector(CALL_LIMIT), llm)
+    assert a.model == "backup" and "18학점" in a.text
+
+
+def test_LLM이_안_돼도_최대_신청_학점은_답한다():
+    a = ask("다음 학기 최대 몇 학점까지 들을 수 있어?", None, None)
+    assert a.model == TEMPLATE and "18학점" in a.text
+
+
+def test_다른_최대_학점_질문과_구분한다():
+    assert asks_credit_limit("다음 학기 최대 수강 가능 학점은?")
+    assert not asks_credit_limit("재수강은 최대 몇 학점까지 돼?")
+    assert not asks_credit_limit("졸업까지 몇 학점 남았어?")

@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from core.credit_limit import CreditLimit, credit_limit
 from core.models import (
     RETAKE_ELIGIBLE_GRADES,
     CompletionType,
@@ -75,6 +76,7 @@ class Progress(BaseModel):
     certifications_passed: list[str] = Field(default_factory=list)
     certifications_required: int = 0
     notices: list[str] = Field(default_factory=list)
+    credit_limit: CreditLimit | None = None  # 다음 학기 최대 신청 학점
 
     @property
     def total_remaining(self) -> Decimal:
@@ -171,6 +173,7 @@ def analyze(rule: GraduationRule, profile: StudentProfile, transcript: ParseResu
         certifications_passed=[c.value for c in profile.certifications if c in rule.certifications],
         certifications_required=0 if exempt else rule.certifications_required,
         notices=notices,
+        credit_limit=credit_limit(profile, transcript, rule.dept_name),
     )
 
 

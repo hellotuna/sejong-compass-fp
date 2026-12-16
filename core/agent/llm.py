@@ -9,7 +9,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, Field, SecretStr
 
-PROMPT_VERSION = "advisor.v2"
+PROMPT_VERSION = "advisor.v3"
 PROMPT_PATH = Path(__file__).parent / "prompts" / f"{PROMPT_VERSION}.md"
 TIMEOUT_MS = 20_000  # 과부하 때 오래 기다리지 않고 다음 모델로 넘어간다
 
