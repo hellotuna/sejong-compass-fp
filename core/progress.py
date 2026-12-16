@@ -4,10 +4,12 @@
 (decisions 2026-12-16 "시연 범위").
 """
 
+from collections.abc import Collection, Iterable, Sequence
 from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
+from core.credit_limit import CreditLimit, credit_limit
 from core.models import (
     RETAKE_ELIGIBLE_GRADES,
     CompletionType,
@@ -18,6 +20,10 @@ from core.models import (
 from core.rules import Bucket, CourseListPolicy, CourseRef, GraduationRule
 
 ZERO = Decimal(0)
+QUOTE_RETAKE = (
+    "이미 이수한 과목의 성적이 C+ 이하인 동일과목에 한하여 재수강할 수 있다."  # 수강편람 p33
+)
+RETAKE_QUERY = "재수강할 수 있는 과목의 성적 기준 C+ 이하 동일과목, 학기당 재수강 과목 수"
 
 
 class RequiredCourse(BaseModel):
@@ -62,6 +68,7 @@ class RetakeCandidate(BaseModel):
     term: str
     grade: str
     credits: Decimal
+    offered: bool | None = None  # 다음 학기에 같은 학수번호·과목명으로 개설되는가 (None: 확인 전)
 
 
 class Progress(BaseModel):
@@ -75,6 +82,7 @@ class Progress(BaseModel):
     certifications_passed: list[str] = Field(default_factory=list)
     certifications_required: int = 0
     notices: list[str] = Field(default_factory=list)
+    credit_limit: CreditLimit | None = None  # 다음 학기 최대 신청 학점
 
     @property
     def total_remaining(self) -> Decimal:
@@ -171,7 +179,38 @@ def analyze(rule: GraduationRule, profile: StudentProfile, transcript: ParseResu
         certifications_passed=[c.value for c in profile.certifications if c in rule.certifications],
         certifications_required=0 if exempt else rule.certifications_required,
         notices=notices,
+        credit_limit=credit_limit(profile, transcript, rule.dept_name),
     )
+
+
+def check_retake_offerings(
+    p: Progress, offered_codes: Collection[str], offered_names: Iterable[str]
+) -> Progress:
+    """재수강 후보가 다음 학기에 개설되는지 표시한다."""
+    names = {name_key(n) for n in offered_names}
+    return p.model_copy(
+        update={
+            "retakes": [
+                r.model_copy(
+                    update={
+                        "offered": r.course_code in offered_codes
+                        or name_key(r.course_name) in names
+                    }
+                )
+                for r in p.retakes
+            ]
+        }
+    )
+
+
+def retake_lines(retakes: Sequence[RetakeCandidate]) -> list[str]:
+    """LLM·템플릿 답변에 넘기는 재수강 가능 과목. 등급은 넣지 않는다(화면 표에만 표시)."""
+    if not retakes:
+        return ["성적 기준(C+ 이하)으로 재수강할 수 있는 과목이 없음"]
+    status = {True: "다음 학기 개설", False: "같은 이름의 개설 과목 없음(동일과목 확인 필요)"}
+    return [f"성적 기준(C+ 이하)으로 재수강할 수 있는 과목 {len(retakes)}개"] + [
+        r.course_name + (f": {status[r.offered]}" if r.offered is not None else "") for r in retakes
+    ]
 
 
 def num(value: Decimal) -> str:

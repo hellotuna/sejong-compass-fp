@@ -5,8 +5,14 @@ from langchain_core.messages import AIMessage
 
 from core.agent import orchestrator
 from core.agent.llm import LlmError
-from core.agent.orchestrator import TEMPLATE, answer_question
-from core.progress import analyze
+from core.agent.orchestrator import (
+    TEMPLATE,
+    answer_question,
+    asks_credit_limit,
+    asks_my_retakes,
+)
+from core.credit_limit import QUOTE_BASE, QUOTE_HIGH
+from core.progress import QUOTE_RETAKE, analyze, check_retake_offerings, retake_lines
 from core.recommend import build_candidates
 from tests.test_agent import CHUNK, FakeEmbedder, FakeIndex, FakeLlm, raw
 from tests.test_progress import profile, transcript
@@ -139,3 +145,84 @@ def test_성적_원본은_어느_모델에도_보내지_않는다():
     ask("남은 학점?", sel, llm)
     for prompt in sel.prompts + llm.prompts:
         assert "이수한과목" not in prompt and "C0" not in prompt
+
+
+def test_규정을_찾지_않은_MIXED는_추천으로_본다():
+    sel = FakeSelector([("get_progress", {}), ("recommend_courses", {})])
+    a = ask("남은 거랑 추천", sel, FakeLlm(raw("MIXED", recs=["000020"])))
+    assert a.text == "답변입니다." and a.cards and not a.missing_evidence
+
+
+LIMIT_CHUNK = {
+    "id": "H:p6:c1", "page_start": 6, "page_end": 6, "section_path": "수강신청 학점",
+    "kind": "TEXT", "similarity": 0.9,
+    "content": f"1) {QUOTE_BASE} 다만, ...\n2) {QUOTE_HIGH}",
+}  # fmt: skip
+CALL_LIMIT = [("get_credit_limit", {})]
+
+
+def test_최대_신청_학점은_코드가_계산한_값과_근거로_답한다(monkeypatch):
+    monkeypatch.setattr(FakeIndex, "match_handbook_chunks", lambda self, e, **kw: [LIMIT_CHUNK])
+    llm = FakeLlm(raw("REGULATION", "최대 18학점까지 신청할 수 있습니다."))  # 인용을 빠뜨린 답
+    a = ask("최대 몇 학점 들을 수 있어?", FakeSelector(CALL_LIMIT), llm)
+    assert a.text.startswith("최대 18학점") and not a.missing_evidence
+    assert [c.page_start for c in a.citations] == [6, 6]
+    assert a.tools == ["최대 신청 학점 계산"]
+
+
+def test_계산한_한도를_말하지_않은_답은_쓰지_않는다(monkeypatch):
+    monkeypatch.setattr(FakeIndex, "match_handbook_chunks", lambda self, e, **kw: [LIMIT_CHUNK])
+    llm = FakeLlm(
+        raw("REGULATION", "21학점까지 신청할 수 있습니다."),
+        raw("REGULATION", "최대 18학점입니다."),
+    )
+    a = ask("최대 몇 학점 들을 수 있어?", FakeSelector(CALL_LIMIT), llm)
+    assert a.model == "backup" and "18학점" in a.text
+
+
+def test_LLM이_안_돼도_최대_신청_학점은_답한다():
+    a = ask("다음 학기 최대 몇 학점까지 들을 수 있어?", None, None)
+    assert a.model == TEMPLATE and "18학점" in a.text
+
+
+def test_다른_최대_학점_질문과_구분한다():
+    assert asks_credit_limit("다음 학기 최대 수강 가능 학점은?")
+    assert not asks_credit_limit("재수강은 최대 몇 학점까지 돼?")
+    assert not asks_credit_limit("졸업까지 몇 학점 남았어?")
+
+
+RETAKE_CHUNK = {**LIMIT_CHUNK, "id": "H:p33:c1", "page_start": 33, "page_end": 33,
+                "content": f"가. {QUOTE_RETAKE}"}  # fmt: skip
+CALL_RETAKE = [("get_retake_courses", {})]
+
+
+def test_재수강_가능_과목은_성적표에서_찾아_표와_근거를_붙인다(monkeypatch):
+    monkeypatch.setattr(FakeIndex, "match_handbook_chunks", lambda self, e, **kw: [RETAKE_CHUNK])
+    llm = FakeLlm(raw("REGULATION", "이수한과목을 재수강할 수 있습니다."))
+    a = ask("내가 이수한 과목 중 재수강 가능한 수업이 뭐야?", FakeSelector(CALL_RETAKE), llm)
+    assert [(r.course_name, r.grade) for r in a.retakes] == [("이수한과목", "C0")]
+    assert a.citations[0].page_start == 33 and not a.missing_evidence
+    assert "이수한과목" in llm.prompts[0] and "C0" not in llm.prompts[0]
+
+
+def test_LLM이_안_돼도_재수강_가능_과목은_답한다():
+    a = ask("내가 들은 과목 중 재수강 가능한 과목은?", None, None)
+    assert a.model == TEMPLATE and "이수한과목" in a.text and a.retakes
+
+
+def test_재수강_규정_질문에는_과목_표를_붙이지_않는다():
+    assert asks_my_retakes("내가 이수한 과목 중에서 재수강이 가능한 수업이 뭐야?")
+    assert not asks_my_retakes("재수강하면 성적을 최대 어디까지 받을 수 있어?")
+    assert not asks_my_retakes("재수강하면 등록금 할인돼?")
+
+
+def test_재수강_후보의_개설_여부를_학수번호나_과목명으로_확인한다():
+    t = transcript(
+        make_row(1, code="000001", name="코드 같음", grade="C0"),
+        make_row(2, code="000002", name="이름 같음", grade="F", point="0"),
+        make_row(3, code="000003", name="없어진과목", grade="D0"),
+        make_row(4, code="000004", name="잘한과목", grade="B0"),
+    )
+    p = check_retake_offerings(analyze(elective_rule(), profile(), t), {"000001"}, ["이름같음"])
+    assert [r.offered for r in p.retakes] == [True, True, False]
+    assert retake_lines([]) == ["성적 기준(C+ 이하)으로 재수강할 수 있는 과목이 없음"]

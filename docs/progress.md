@@ -1,5 +1,19 @@
 # 진행 상황
 
+## 2026-12-16 발표 준비 (브랜치 `feat/presentation`)
+### 완료
+- 배점표에 맞춘 발표 구성안·질문 목록·샘플 사용자 3명: `docs/presentation.md`, `data/demo/`
+- 내레이션 없는 4분 시연 영상 대본(장면·자막·질문): `docs/demo-video.md`
+- 질문을 실제 Gemini로 확인하면서 고친 것
+  - 남은 학점이 이미 차는 구분의 과목을 더 추천하던 문제
+  - "현황+추천" 질문을 규정 질문으로 잘못 분류하면 답변이 "근거 없음"으로 바뀌던 문제
+  - F를 받은 과목을 "아직 듣지 않은"으로 표시하던 문구
+- `gemini-3.8-flash`의 Agent 동작과 근거 부족 시 재검색을 실제 호출로 확인했다(3.8-flash는 여전히 503이 잦다)
+- 최대 신청 학점을 학생 성적으로 계산해 답하는 도구 추가(`core/credit_limit.py`). 실제 Gemini로 세 학생 확인(21·18·18학점), 발표용 캡처 다시 촬영
+- "내가 이수한 과목 중 재수강 가능한 수업"에 성적표 기준으로 답하는 도구 추가(`get_retake_courses`). 실제 Gemini로 세 학생, 브라우저로 화면 확인
+- 제출용 압축파일 생성 스크립트(`scripts/build_submission.py`)와 제출 안내(`docs/submission.md`) 추가
+- 단위 테스트 293개 통과
+
 ## 2026-12-16 LangGraph Agent (브랜치 `feat/langgraph-agent`)
 ### 완료
 - `core/agent/graph.py`·`tools.py`: 도구 선택 → 실행 → 답변 → 검증, 근거가 없으면 검색어를 바꿔 재검색, 실패하면 단일 호출로 전환
@@ -7,7 +21,7 @@
 - 단위 테스트 273개 통과. 실제 Gemini로 추천·규정·복합 질문, 브라우저로 복합·규정 질문 확인(`gemini-3.5-flash-lite`)
 
 ### 알려진 한계
-- `gemini-3.8-flash`는 종일 503이어서 이 모델의 Agent 동작은 확인하지 못했다. 촬영은 `LLM_MODEL=gemini-3.5-flash-lite`로 실행한다(`docs/demo-script.md`)
+- `gemini-3.8-flash`는 종일 503이어서 이 모델의 Agent 동작은 확인하지 못했다. 촬영은 `LLM_MODEL=gemini-3.5-flash-lite`로 실행한다(`docs/presentation.md`)
 - 재검색 경로는 가짜 모델 테스트로만 확인했다
 
 ## 2026-12-16 시연판 완성 (브랜치 `feat/demo`)
@@ -15,7 +29,7 @@
 - 학업현황: `core/progress.py`, `pages/progress.py` — 구분별 학점, 미이수 필수과목, 균형교양 영역, 재수강 후보
 - 추천: `core/recommend.py` — 2026-1 실제 개설강좌에서 후보·우선순위·시간이 겹치지 않는 분반을 코드로 계산
 - AI 상담: `core/agent/`, `pages/chat.py` — 질문당 임베딩 1건 + LLM 1회(실패 시 재시도), 과목·인용·숫자 검증, 템플릿 폴백
-- 시연: 가상 성적표 `data/demo/demo_transcript.xlsx`, 대본 `docs/demo-script.md`
+- 시연: 가상 성적표 `data/demo/demo_transcript.xlsx`, 대본 `docs/presentation.md`
 - 단위 테스트 263개 통과. 실제 앱에서 입력 → 학업현황 → 추천 → 규정 질문 흐름을 브라우저로 확인
 
 ### 알려진 한계

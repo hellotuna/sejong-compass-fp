@@ -75,6 +75,8 @@ class Candidate(BaseModel):
     credits: Decimal
     completion_type: CompletionType
     bucket_label: str
+    bucket_remaining: Decimal = Decimal(0)  # 이 구분에서 남은 학점
+    mandatory: bool = False  # 반드시 이수해야 하는 지정 과목
     overview: str = ""  # 교과목 개요 앞부분 (추천 이유 설명용)
     area: str | None = None
     grade_year: int | None = None
@@ -169,7 +171,7 @@ def build_candidates(
         mandatory = bool(missing and missing[1].mandatory)
         if mandatory:
             score += P_MANDATORY
-            reasons.append(f"아직 듣지 않은 {missing[0].label} 지정 과목")
+            reasons.append(f"아직 이수하지 않은 {missing[0].label} 지정 과목")
         elif ctype is CompletionType.MAJOR_REQUIRED and state.remaining > 0:
             score += P_LISTED
             reasons.append(f"전공필수 과목 (전공필수 {num(state.remaining)}학점 남음)")
@@ -202,6 +204,8 @@ def build_candidates(
                 credits=Decimal(str(first["credits"])),
                 completion_type=ctype,
                 bucket_label=state.label,
+                bucket_remaining=state.remaining,
+                mandatory=mandatory,
                 overview=" ".join((overviews or {}).get(code, "").split())[:OVERVIEW_CHARS],
                 area=area,
                 grade_year=grade,
@@ -257,6 +261,9 @@ def make_plan(
             continue
         if c.area and c.area in {p.area for p in plan}:
             continue  # 균형교양은 영역마다 한 과목
+        filled = sum((p.credits for p in plan if p.bucket_label == c.bucket_label), Decimal(0))
+        if not c.mandatory and filled >= c.bucket_remaining:
+            continue  # 앞에서 담은 과목으로 이 구분의 남은 학점이 이미 찬다
         section = next(
             (s for s in c.sections if not any(s.conflicts(p.section) for p in plan)), None
         )

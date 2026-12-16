@@ -46,6 +46,8 @@ def show_answer(a: Answer) -> None:
             f"합계 {num(total)}학점 · 시간이 겹치지 않는 분반으로 골랐습니다. "
             "이미 C+ 이하를 받은 과목의 재수강은 학업현황에서 확인하세요."
         )
+    if a.retakes:
+        cards.retake_table(a.retakes)
     if a.citations:
         cards.citations(a.citations, settings.HANDBOOK_DISPLAY_LABEL)
     if a.tools:
@@ -66,11 +68,12 @@ def model_order() -> tuple[str, ...]:
 
 
 def ask(question: str, on_step) -> Answer:
+    candidates, checked = load_candidates(profile, transcript, rule, progress)
     return answer_question(
         question,
         profile=profile,
-        progress=progress,
-        candidates=load_candidates(profile, transcript, rule, progress),
+        progress=checked,
+        candidates=candidates,
         index=resources.get_repo(),
         embedder=resources.get_embedder(),
         llm=resources.get_answer_model(),

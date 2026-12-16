@@ -28,7 +28,7 @@ from core.models import StudentProfile
 
 log = logging.getLogger(__name__)
 
-SELECTOR_VERSION = "selector.v1"
+SELECTOR_VERSION = "selector.v3"
 SELECTOR_PATH = Path(__file__).parent / "prompts" / f"{SELECTOR_VERSION}.md"
 MAX_ROUNDS = 2  # 도구 선택 횟수 상한
 MAX_TOOL_CALLS = 4  # 한 번에 실행하는 도구 수 상한
@@ -152,11 +152,15 @@ def build_graph(
             history,
             dept_name=dept_name,
             display_term=display_term,
+            credit_limit=toolbox.credit_limit,
+            retakes=toolbox.retakes,
         )
 
         def call(model: str) -> orc.Answer:
             raw = llm.generate(model, answer_system, prompt)
-            return orc.validate(raw, prompt, toolbox.candidates, toolbox.hits)
+            return orc.validate(
+                raw, prompt, toolbox.candidates, toolbox.hits, toolbox.credit_limit, toolbox.retakes
+            )
 
         return {"result": runner.run(call)}
 
