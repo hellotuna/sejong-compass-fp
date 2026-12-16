@@ -11,8 +11,8 @@ from pathlib import Path
 
 ROOT = "sejong-compass-fp"
 OUT = Path("data/build/sejong-compass-fp-submission.zip")
-# 발표·영상 준비용 문서와 로컬 도구 설정은 제출물이 아니다
-EXCLUDE = (".claude/", "docs/ppt-brief.md", "docs/presentation.md", "docs/demo-video.md")
+# 로컬 도구 설정은 제출물이 아니다
+EXCLUDE = (".claude/",)
 RENAME = {"docs/submission.md": "제출안내.md"}
 RENAME_DIR = ("docs/ppt-assets/", "docs/screenshots/")
 
