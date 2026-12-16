@@ -11,6 +11,7 @@
 - `gemini-3.8-flash`의 Agent 동작과 근거 부족 시 재검색을 실제 호출로 확인했다(3.8-flash는 여전히 503이 잦다)
 - 최대 신청 학점을 학생 성적으로 계산해 답하는 도구 추가(`core/credit_limit.py`). 실제 Gemini로 세 학생 확인(21·18·18학점), 발표용 캡처 다시 촬영
 - "내가 이수한 과목 중 재수강 가능한 수업"에 성적표 기준으로 답하는 도구 추가(`get_retake_courses`). 실제 Gemini로 세 학생, 브라우저로 화면 확인
+- 제출용 압축파일 생성 스크립트(`scripts/build_submission.py`)와 제출 안내(`docs/submission.md`) 추가
 - 단위 테스트 293개 통과
 
 ## 2026-12-16 LangGraph Agent (브랜치 `feat/langgraph-agent`)
