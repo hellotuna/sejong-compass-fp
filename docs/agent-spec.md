@@ -1,7 +1,7 @@
 # Agent 입출력 명세 (v0.1 초안, 2026-12-09)
 
 > **현재 구현** (decisions 2026-12-16 "LangGraph Agent 적용"): `core/agent/graph.py`의 LangGraph 그래프. 아래 초안과 다른 점은 다음과 같다.
-> - 도구는 4종이다: `get_progress`(T1), `recommend_courses`(T2+T4), `search_regulations`(T3), `get_credit_limit`(최대 신청 학점). 정본은 `core/agent/tools.py`
+> - 도구는 5종이다: `get_progress`(T1), `recommend_courses`(T2+T4), `search_regulations`(T3), `get_credit_limit`(최대 신청 학점), `get_retake_courses`(재수강 가능 과목). 정본은 `core/agent/tools.py`
 > - 도구 선택은 최대 2회, 한 번에 최대 4개. 두 번째는 규정 근거를 못 찾았을 때만 한다
 > - 답변 JSON의 정본은 `core/agent/llm.py`의 `LlmAnswer`
 >

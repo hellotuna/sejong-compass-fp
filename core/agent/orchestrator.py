@@ -26,7 +26,14 @@ from core.agent.llm import (
 from core.credit_limit import CreditLimit
 from core.embedding import Embedder
 from core.models import CourseMatch, HandbookHit, StudentProfile
-from core.progress import Progress, num, summary_lines
+from core.progress import (
+    QUOTE_RETAKE,
+    Progress,
+    RetakeCandidate,
+    num,
+    retake_lines,
+    summary_lines,
+)
 from core.rag import search_courses, search_handbook
 from core.recommend import Candidate, make_plan, rank_by_interest
 
@@ -52,6 +59,8 @@ _LIMIT_WORDS = (
     "수강 가능",
 )
 _NOT_LIMIT_WORDS = ("졸업", "재수강", "학점교류", "인정")  # 다른 규정의 최대 학점
+# "재수강"과 함께 있으면 규정이 아니라 본인 과목을 묻는 말
+_MY_RETAKE_WORDS = ("내가", "이수한", "들은", "가능한 과목", "가능한 수업", "할 수 있는 과목", "할 수 있는 수업", "할 만한", "어떤 과목", "무슨 과목")  # fmt: skip
 _PROGRESS_WORDS = ("남은 학점", "남았", "몇 학점 들", "이수 현황", "학업현황", "졸업까지")
 
 
@@ -73,6 +82,7 @@ class Answer(BaseModel):
     text: str
     cards: list[CourseCard] = Field(default_factory=list)
     citations: list[Citation] = Field(default_factory=list)
+    retakes: list[RetakeCandidate] = Field(default_factory=list)  # 화면에 표로 보여 줄 재수강 과목
     missing_evidence: bool = False  # 규정 근거를 찾지 못한 답변
     tools: list[str] = Field(
         default_factory=list
@@ -127,6 +137,10 @@ def asks_credit_limit(question: str) -> bool:
     )
 
 
+def asks_my_retakes(question: str) -> bool:
+    return "재수강" in question and any(w in question for w in _MY_RETAKE_WORDS)
+
+
 def student_section(profile: StudentProfile, dept_name: str, display_term: str) -> str:
     return (
         f"[학생]\n{dept_name}, {profile.admission_year}학년도 입학({profile.admission_type.value}), "
@@ -149,6 +163,7 @@ def build_prompt(
     dept_name: str,
     display_term: str,
     credit_limit: CreditLimit | None = None,
+    retakes: Sequence[RetakeCandidate] | None = None,
 ) -> str:
     """LLM에 넘기는 자료. 성적 원본 행은 넣지 않고 요약만 넣는다."""
     cand_lines = [
@@ -163,6 +178,8 @@ def build_prompt(
         student_section(profile, dept_name, display_term),
         "[학업현황]\n" + ("\n".join(summary_lines(progress)) if progress else NOT_USED),
         "[최대 신청 학점]\n" + ("\n".join(credit_limit.lines()) if credit_limit else NOT_USED),
+        "[재수강 가능 과목]\n"
+        + ("\n".join(retake_lines(retakes)) if retakes is not None else NOT_USED),
         "[추천 후보] (우선순위 순)\n" + ("\n".join(cand_lines) or NOT_USED),
         "[수강편람]\n" + ("\n".join(chunks) or NOT_USED),
     ]
@@ -197,12 +214,12 @@ def check_citations(raw: LlmAnswer, hits: Iterable[HandbookHit]) -> list[Citatio
     return out
 
 
-def limit_citations(limit: CreditLimit, hits: Iterable[HandbookHit]) -> list[Citation]:
-    """코드가 계산한 한도의 근거 문장. 검색된 원문에 실제로 있을 때만 인용한다."""
+def quote_citations(quotes: Iterable[str], hits: Iterable[HandbookHit]) -> list[Citation]:
+    """코드가 계산한 결과의 근거 문장. 검색된 원문에 실제로 있을 때만 인용한다."""
     hits = list(hits)
     return [
         next(c for c in found)
-        for q in limit.quotes
+        for q in quotes
         if (
             found := check_citations(
                 LlmAnswer(
@@ -233,12 +250,17 @@ def validate(
     candidates: Sequence[Candidate],
     hits: Sequence[HandbookHit],
     credit_limit: CreditLimit | None = None,
+    retakes: Sequence[RetakeCandidate] | None = None,
 ) -> Answer:
     """LLM 결과를 화면용 답변으로 바꾼다. 믿을 수 없으면 InvalidAnswer."""
     if unknown := unknown_numbers(raw.answer, prompt):
         raise InvalidAnswer(f"자료에 없는 숫자 {len(unknown)}개")
     if credit_limit and str(credit_limit.max_credits) not in _NUMBER.findall(raw.answer):
         raise InvalidAnswer("계산한 최대 신청 학점이 답변에 없음")
+    # 코드가 성적표로 계산한 답이면 근거 문장도 코드가 붙인다
+    quotes = list(credit_limit.quotes) if credit_limit else []
+    if retakes is not None:
+        quotes.append(QUOTE_RETAKE)
     cards: list[CourseCard] = []
     citations: list[Citation] = []
     text = raw.answer
@@ -263,13 +285,13 @@ def validate(
             raise InvalidAnswer("후보에 없는 과목만 추천")
     if raw.intent in (Intent.REGULATION, Intent.MIXED):
         citations = check_citations(raw, hits)
-        if raw.citations and not citations and not credit_limit:
+        if raw.citations and not citations and not quotes:
             raise InvalidAnswer("수강편람에 없는 인용")
-        if not citations and not credit_limit:
+        if not citations and not quotes:
             # 근거 없는 규정 답변은 내보내지 않는다
             text, missing = NO_EVIDENCE, True
-    if credit_limit:
-        own = limit_citations(credit_limit, hits)
+    if quotes:
+        own = quote_citations(quotes, hits)
         shown = [_squash(c.quote) for c in own]
         citations = own + [
             c
@@ -281,6 +303,7 @@ def validate(
         text=text,
         cards=cards,
         citations=citations,
+        retakes=list(retakes or []),
         missing_evidence=missing,
         model="",
     )
@@ -299,12 +322,20 @@ def template_answer(
 ) -> Answer:
     """LLM 없이 코드 계산·검색 결과만으로 만드는 답변."""
     intent = guess_intent(question)
+    if asks_my_retakes(question):
+        return Answer(
+            intent=Intent.REGULATION,
+            text="\n".join(f"- {x}" for x in retake_lines(progress.retakes)),
+            citations=quote_citations([QUOTE_RETAKE], hits),
+            retakes=progress.retakes,
+            model=TEMPLATE,
+        )
     limit = progress.credit_limit if asks_credit_limit(question) else None
     if limit and intent is not Intent.RECOMMEND:
         return Answer(
             intent=Intent.REGULATION,
             text="\n".join(f"- {x}" for x in limit.lines()),
-            citations=limit_citations(limit, hits),
+            citations=quote_citations(limit.quotes, hits),
             model=TEMPLATE,
         )
     if intent is Intent.RECOMMEND:
@@ -417,6 +448,7 @@ def answer_single_call(
             failures.append(f"검색: {type(e).__name__}")
     ranked = rank_by_interest(candidates, matches)[:PROMPT_CANDIDATES]
     limit = progress.credit_limit if asks_credit_limit(question) else None
+    retakes = progress.retakes if asks_my_retakes(question) else None
     if llm is not None:
         prompt = build_prompt(
             question,
@@ -428,13 +460,16 @@ def answer_single_call(
             dept_name=dept_name,
             display_term=display_term,
             credit_limit=limit,
+            retakes=retakes,
         )
         system = load_prompt()
         for i, model in enumerate(models):
             if model in models[:i]:
                 time.sleep(RETRY_WAIT_SEC * list(models[:i]).count(model))
             try:
-                result = validate(llm.generate(model, system, prompt), prompt, ranked, hits, limit)
+                result = validate(
+                    llm.generate(model, system, prompt), prompt, ranked, hits, limit, retakes
+                )
             except (LlmError, InvalidAnswer) as e:
                 log.warning("답변 생성 실패(%s): %s", model, e)
                 failures.append(f"{model}: {e}")

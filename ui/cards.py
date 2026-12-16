@@ -1,9 +1,10 @@
 """재사용 위젯: 추천 과목 카드, 수강편람 인용."""
 
+import pandas as pd
 import streamlit as st
 
 from core.agent.orchestrator import Citation, CourseCard
-from core.progress import num
+from core.progress import RetakeCandidate, num
 
 
 def _md(text: str) -> str:
@@ -30,6 +31,21 @@ def course_cards(cards: list[CourseCard]) -> None:
             st.caption("✔ " + _md(" · ".join(c.reasons)))
             for caution in c.cautions:
                 st.caption(f"⚠️ {_md(caution)}")
+
+
+def retake_table(items: list[RetakeCandidate]) -> None:
+    offered = {True: "개설", False: "동일과목 확인 필요", None: "-"}
+    rows = [
+        {
+            "과목명": r.course_name,
+            "이수 학기": r.term,
+            "등급": r.grade,
+            "학점": num(r.credits),
+            "다음 학기": offered[r.offered],
+        }
+        for r in items
+    ]
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
 def citations(items: list[Citation], handbook_label: str) -> None:

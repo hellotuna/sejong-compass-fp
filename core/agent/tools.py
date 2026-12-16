@@ -1,4 +1,4 @@
-"""Agent 도구 4종. LLM은 도구와 검색어만 고르고, 계산·검색은 `core/` 함수가 한다.
+"""Agent 도구 5종. LLM은 도구와 검색어만 고르고, 계산·검색은 `core/` 함수가 한다.
 
 학생 정보와 학기는 도구 인자로 받지 않는다. 질문 하나마다 `Toolbox`를 만들어 주입하며,
 도구 결과는 검증에 쓰도록 `Toolbox`에 그대로 모아 둔다.
@@ -15,7 +15,13 @@ from pydantic import BaseModel, Field
 from core.credit_limit import EVIDENCE_QUERY, CreditLimit
 from core.embedding import Embedder
 from core.models import CompletionType, CourseMatch, HandbookHit
-from core.progress import Progress, summary_lines
+from core.progress import (
+    RETAKE_QUERY,
+    Progress,
+    RetakeCandidate,
+    retake_lines,
+    summary_lines,
+)
 from core.rag import search_courses, search_handbook
 from core.recommend import Candidate, rank_by_interest
 
@@ -29,6 +35,7 @@ TOOL_LABELS = {
     "recommend_courses": "과목 추천 계산",
     "search_regulations": "학사규정 검색",
     "get_credit_limit": "최대 신청 학점 계산",
+    "get_retake_courses": "재수강 가능 과목 조회",
 }
 
 
@@ -85,6 +92,7 @@ class Toolbox:
         self.candidates: list[Candidate] = []
         self.hits: list[HandbookHit] = []
         self.credit_limit: CreditLimit | None = None
+        self.retakes: list[RetakeCandidate] | None = None
         self.failures: list[str] = []
 
     def get_progress(self) -> str:
@@ -96,6 +104,11 @@ class Toolbox:
         self.credit_limit = self._progress.credit_limit
         self.search_regulations(EVIDENCE_QUERY)
         return "\n".join(self.credit_limit.lines()) if self.credit_limit else "계산할 수 없음"
+
+    def get_retake_courses(self) -> str:
+        self.retakes = self._progress.retakes
+        self.search_regulations(RETAKE_QUERY)
+        return "\n".join(retake_lines(self.retakes))
 
     def recommend_courses(self, interest: str = "", category: Category | None = None) -> str:
         pool = [c for c in self._candidates if category is None or in_category(c, category)]
@@ -155,6 +168,12 @@ class Toolbox:
                 self.get_credit_limit,
                 name="get_credit_limit",
                 description="이 학생이 다음 학기에 최대 몇 학점까지 신청할 수 있는지 성적 기준으로 계산한다.",
+                args_schema=NoArgs,
+            ),
+            StructuredTool.from_function(
+                self.get_retake_courses,
+                name="get_retake_courses",
+                description="이 학생이 이수한 과목 중 재수강할 수 있는 과목과 다음 학기 개설 여부를 조회한다.",
                 args_schema=NoArgs,
             ),
         ]

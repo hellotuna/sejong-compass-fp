@@ -5,7 +5,7 @@ import logging
 import streamlit as st
 
 from core.models import ParseResult, StudentProfile
-from core.progress import Progress, analyze
+from core.progress import Progress, analyze, check_retake_offerings
 from core.recommend import Candidate, build_candidates
 from core.rules import GraduationRule
 from ui import resources, state
@@ -32,7 +32,8 @@ def load_progress() -> tuple[StudentProfile, ParseResult, GraduationRule, Progre
 
 def load_candidates(
     profile: StudentProfile, transcript: ParseResult, rule: GraduationRule, progress: Progress
-) -> list[Candidate]:
+) -> tuple[list[Candidate], Progress]:
+    """추천 후보와, 재수강 후보의 개설 여부를 채운 학업현황."""
     term = resources.get_settings().PLANNING_DATA_TERM
     try:
         offerings, names, prereqs, overviews = resources.offering_data(term)
@@ -40,6 +41,9 @@ def load_candidates(
         log.warning("개설강좌 조회 실패: %s", type(e).__name__)
         st.error("개설강좌를 불러오지 못했습니다. 잠시 후 다시 시도하세요.")
         st.stop()
-    return build_candidates(
+    cands = build_candidates(
         rule, profile, transcript, progress, offerings, names, prereqs, overviews
     )
+    codes = {o["course_code"] for o in offerings}
+    offered_names = [names[c] for c in codes if c in names]
+    return cands, check_retake_offerings(progress, codes, offered_names)
